@@ -3,13 +3,17 @@ title: Applications on ASUS ExpertBook B5402
 kind: system
 scope: system
 status: current
-last_verified: "2026-10-31"
+last_verified: "2026-12-08"
 verified_on: [asus-b5402]
 ---
 
 ## Current state
 
-Some GUI applications use Flatpak; AppImage is used where local desktop
+The main session runs Umbriel with Noctalia. Niri is available as a fallback
+session. Luciole (`gui-apps/luciole`) is the file manager. See
+[Desktop environment](../desktop/environment/) for the session settings.
+
+Some GUI applications use Flatpak. AppImage is used where local desktop
 integration matters.
 
 ## Native applications
@@ -20,8 +24,8 @@ integration matters.
   [spotatui-overlay](https://github.com/vovanbl411/spotatui-overlay).
   USE flags `cover`, `local-files`, `mpris`, `visualizer`, and `youtube` are
   enabled.
-- **Vicinae** — `gui-apps/vicinae` from
-  [vicinae-overlay](https://github.com/vovanbl411/vicinae-overlay).
+- **yt-dlp** — `net-misc/yt-dlp`. Portage installs `dev-lang/deno-bin`
+  as a runtime dependency.
 - **Firefox** — `www-client/firefox`; current package policy and
   `profile-sync-daemon` state are described below. See the [Firefox
   guide](../../../settings/firefox/) for general setup.
@@ -31,9 +35,9 @@ integration matters.
 
 ### Firefox
 
-- The build uses Clang (`clang`) and the native Wayland backend (`wayland`);
-  the X11 backend is disabled (`-X`). The ebuild requires at least one backend:
-  `X` or `wayland`.
+- Firefox is built with Clang (`clang`, `llvm_slot_23`) and the native
+  Wayland backend (`wayland`). The X11 backend is disabled (`-X`).
+  The ebuild requires at least one of the flags `X` or `wayland`.
 - PGO (`pgo`) is enabled, along with the `jumbo-build` required by the ebuild.
 - `hwaccel` installs Gentoo preferences that force-enable hardware-accelerated
   rendering. Check the actual graphics state separately in Firefox under **Help →
@@ -54,8 +58,8 @@ integration matters.
 
 - The active profile is in `~/.config/thunderbird`. It has six IMAP accounts:
   four Gmail, one Yandex, and one Mail.ru.
-- The current Portage plan selects `wayland` and `pulseaudio`; `X`, `hwaccel`,
-  and `system-pipewire` are disabled. `-hwaccel` does not identify the runtime
+- Thunderbird is built with `llvm_slot_23`, `wayland`, and `pulseaudio`.
+  The `X`, `hwaccel`, and `system-pipewire` flags are disabled. `-hwaccel` does not identify the runtime
   renderer; `pulseaudio` selects the libpulse audio backend, while
   `system-pipewire` applies to WebRTC and screencasting.
 - The heavy build uses `p-cores ssd` through

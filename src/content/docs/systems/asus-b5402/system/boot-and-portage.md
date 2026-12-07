@@ -3,21 +3,42 @@ title: Загрузка и Portage на ASUS ExpertBook B5402
 kind: system
 scope: system
 status: current
-last_verified: "2026-10-30"
+last_verified: "2026-12-08"
 verified_on: [asus-b5402]
 ---
 
 ## Текущая конфигурация
 
 - Gentoo использует профиль `default/linux/amd64/23.0/no-multilib/hardened/systemd`.
-- Userspace собирается Clang/LLD из LLVM slot 22. Базовые C/C++ флаги — `-march=alderlake -O2 -flto=thin`; GNU runtime ABI остаётся основным.
+- Для userspace по умолчанию используется Clang/LLD из LLVM slot 22 с GNU runtime ABI. Базовые C/C++ флаги — `-march=alderlake -O2 -flto=thin`. Для ядра используется LLVM 23. Глобальный `ACCEPT_KEYWORDS` — `amd64`.
+- Явно выбранные пакеты перечислены в `/var/lib/portage/world`. Файлы в `/etc/portage/sets/` позволяют обращаться к ним группами.
 - `sys-kernel/gentoo-kernel` собирается на `gentoo-builder-01` в GPKG с подготовленным для этой версии `savedconfig` и двумя локальными патчами. На ноутбуке этот пакет ставится только из binhost; затем `installkernel` и Dracut создают UKI для systemd-boot.
 - `/etc/portage/make.conf` включает автоматическое получение подходящих GPKG (`FEATURES=getbinpkg`). Если подходящего пакета нет, обычный `emerge` собирает ebuild локально. Для ядра действует отдельная процедура, которая требует binpkg и завершится ошибкой, если его нет.
 - Для swap используется zram объёмом в половину RAM; zswap отключён в kernel config. C/C++ использует ccache, Rust — sccache.
 
+## Функциональная структура Portage
+
+Имена файлов под `/etc/portage/` подсказывают, где искать настройки
+компонента. Например, `sets/55-desktop` перечисляет пакеты рабочего
+окружения, а `package.use/55-desktop` задаёт их USE-флаги. Разрешения на
+`~amd64` ищи в `package.accept_keywords/`, маски — в `package.mask/`.
+Полный перечень категорий от `00-toolchain` до `90-experiments` есть в
+`/etc/portage/README.md`. У `90-experiments` есть только правила для пакетов.
+
+Чтобы посмотреть план обновления рабочего окружения, запроси
+`emerge --pretend --verbose --update @55-desktop`. Обычное обновление
+`@world` берёт явный выбор пакетов из `world`: файл `world_sets` на
+ноутбуке пуст. Порядок регистрации набора описан в
+[руководстве Portage](../../../../managed/portage/#пользовательские-package-sets).
+
+Отдельный набор `workstation-local-only` служит списком пакетов для
+локальной сборки. При выборе binpkg Portage использует
+`--usepkg-exclude` из `make.conf`.
+
 ## Toolchain
 
 `make.conf` задаёт toolchain по умолчанию для userspace. Параметры ядра переопределяются отдельным package environment и описаны в разделе об обновлении ядра.
+Firefox и Thunderbird получают `llvm_slot_23` через `package.use/70-applications`.
 
 Файл: `/etc/portage/make.conf` на ноутбуке.
 
@@ -71,7 +92,7 @@ eselect llvm show
 
 ```makefile
 FEATURES="${FEATURES} getbinpkg"
-EMERGE_DEFAULT_OPTS="${EMERGE_DEFAULT_OPTS} --usepkg-exclude 'app-admin/keepassxc sys-auth/fprintd sys-auth/libfprint app-crypt/sbctl app-crypt/sbsigntools sys-boot/efibootmgr sys-kernel/installkernel sys-kernel/dracut sys-kernel/gentoo-kernel dev-util/perf sys-firmware/intel-microcode sys-kernel/linux-firmware sys-firmware/sof-firmware'"
+EMERGE_DEFAULT_OPTS="${EMERGE_DEFAULT_OPTS} --usepkg-exclude 'sys-auth/fprintd sys-auth/libfprint app-crypt/sbctl app-crypt/sbsigntools sys-boot/efibootmgr sys-kernel/installkernel sys-kernel/dracut sys-kernel/gentoo-kernel dev-util/perf sys-firmware/intel-microcode sys-kernel/linux-firmware sys-firmware/sof-firmware'"
 ```
 
 Файл: `/etc/portage/binrepos.conf/gentoo-builder.conf`. Это единственный active remote binrepo:
@@ -96,7 +117,11 @@ doas emerge --pretend --verbose app-arch/zstd
 
 В плане строка `[binary ...]` означает GPKG, `[ebuild ...]` — сборку из исходников. Если ожидаемый пакет показан как `ebuild`, сначала проверь, что `getbinpkg` есть в `portageq envvar FEATURES`, binhost доступен, а USE и ABI совпадают. Не отключай `--binpkg-respect-use`: несовместимый binpkg может установить неверный набор функций.
 
-На ноутбуке `--usepkg-exclude` задаёт, какие GPKG нельзя автоматически устанавливать. На builder другая настройка — `--buildpkg-exclude`: она исключает пакеты из автоматического создания GPKG при обычном merge. Списки сейчас зеркальны.
+Если в плане обновления KeePassXC виден `[ebuild ...]`, проверь наличие
+подходящего GPKG в индексе binhost. На ноутбуке KeePassXC разрешён для
+установки из binpkg. В конфигурации builder ниже `--buildpkg-exclude`
+по-прежнему исключает его из автоматической сборки GPKG при обычном
+обновлении.
 
 Builder кладёт бинарные пакеты в `/var/cache/binpkgs` в формате GPKG. `pkgdir-index-trusted` полагается на актуальный локальный индекс `Packages`, а `compress-index` сохраняет также его сжатую копию для выдачи binhost.
 
@@ -117,21 +142,25 @@ portageq envvar FEATURES BINPKG_FORMAT PKGDIR
 
 Ожидаются `buildpkg`, `gpkg` и `/var/cache/binpkgs` среди выведенных значений. Если значение отличается, проверь `/etc/portage/make.conf` и перекрывающие настройки Portage до обновления builder.
 
-Обычный update builder не создаёт GPKG для списка исключений; обычный update ноутбука не устанавливает их из binrepo. Это разные переключатели на двух системах, а не настройка совместимости GPKG. `--usepkg-exclude` запрещает только выбор бинарного пакета и не исключает ebuild из плана обновления. Поэтому обычные команды обновления ноутбука ниже явно исключают `sys-kernel/gentoo-kernel` и `virtual/dist-kernel`; отдельная процедура собирает оба GPKG для ядра ноутбука на builder, не устанавливая его там. Собственное ядро builder (`sys-kernel/gentoo-kernel-bin`) обновляется по его обычной package policy.
+При обычном обновлении ноутбука `--usepkg-exclude` оставляет для
+исключённых пакетов сборку из исходников. Чтобы ядро ноутбука тоже
+не попало в эту сборку, обычная команда обновления отдельно исключает
+`sys-kernel/gentoo-kernel` и `virtual/dist-kernel`. Оба GPKG для ноутбука
+собираются на builder по процедуре ниже. Собственное ядро builder
+(`sys-kernel/gentoo-kernel-bin`) обновляется как обычно.
 
 Причины сгруппированы по роли пакетов:
 
 | Пакеты | Почему остаются вне обычного binpkg потока |
 |--------|--------------------------------------------|
-| `app-admin/keepassxc` | Для используемой версии применяется локальный Portage patch; обычный source merge гарантирует, что он попадёт в установленный пакет. |
-| `sys-auth/fprintd`, `sys-auth/libfprint` | `libfprint` устанавливается с локальным patchset для сканера ELAN ноутбука; `fprintd` остаётся в том же hardware-specific стеке. |
+| `sys-auth/fprintd`, `sys-auth/libfprint` | Для нужной версии `libfprint` предусмотрен локальный patchset для сканера ELAN ноутбука. `fprintd` относится к тому же стеку. |
 | `app-crypt/sbctl`, `app-crypt/sbsigntools`, `sys-boot/efibootmgr` | Утилиты обслуживают Secure Boot и UEFI именно ноутбука; builder использует другой boot path (SeaBIOS/GRUB). Конфигурация и состояние UEFI остаются на ноутбуке. |
 | `sys-kernel/installkernel`, `sys-kernel/dracut` | На ноутбуке они собраны для `systemd-boot` и Dracut UKI path; builder использует GRUB и не генерирует workstation UKI. Package USE policy для этих пакетов различается. |
 | `sys-kernel/gentoo-kernel` | Отдельный version-specific workflow с `savedconfig` и локальными патчами. Он создаётся на builder вручную, обходя обычный buildpkg exclusion. |
 | `dev-util/perf` | Его обновление связано с kernel headers и конфигурацией целевой системы, поэтому оно не входит в portable userspace binpkg set. |
 | `sys-firmware/intel-microcode`, `sys-kernel/linux-firmware`, `sys-firmware/sof-firmware` | Это firmware stack ноутбука; для Intel microcode также включён `hostonly`, который нельзя собирать по CPU builder. |
 
-Исключение не означает, что бинарный формат сам по себе несовместим: локальная сборка нужна для принятой package/patch/boot policy. Если причина исключения исчезнет, меняй обе стороны (`--buildpkg-exclude` и `--usepkg-exclude`) после отдельной проверки совместимости.
+Перед изменением списка исключений проверь совместимость пакета и учти оба параметра: `--buildpkg-exclude` на builder и `--usepkg-exclude` на ноутбуке.
 
 ## Обычное обновление Portage
 
@@ -177,7 +206,9 @@ Routine workflow — сначала обновить builder, затем ноу�
 - оба патча в `/etc/portage/patches/sys-kernel/gentoo-kernel-<version>/`: `10-asus-wmi-user-status-led.patch` и `20-asus-b5402-headset-mic.patch`;
 - ту же версию ebuild, которую будет устанавливать ноутбук.
 
-Ядро ноутбука собирается на builder только для binpkg: оно не устанавливается в систему builder. На ноутбуке хранятся соответствующие version-specific `savedconfig` и оба патча. Сохраняй рабочий UKI до установки новой версии. Каталоги текущих локальных патчей находятся под `/etc/portage/patches/sys-kernel/`; патчи привязаны к версии ebuild и должны быть перенесены в новый каталог после проверки их применимости.
+Файлы патчей нужны на builder, где собирается GPKG. На ноутбуке сохрани
+рабочий UKI до установки новой версии, чтобы можно было загрузить прежнее
+ядро при сбое.
 
 На builder выполни два buildpkg-only шага. Первый собирает ядро с prepared config и патчами, но не устанавливает его в runtime builder. Второй создаёт binpkg для `virtual/dist-kernel`, чтобы dependency closure была доступна ноутбуку:
 

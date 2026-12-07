@@ -3,13 +3,17 @@ title: Приложения ASUS ExpertBook B5402
 kind: system
 scope: system
 status: current
-last_verified: "2026-10-31"
+last_verified: "2026-12-08"
 verified_on: [asus-b5402]
 ---
 
 ## Текущее состояние
 
-Для части графических приложений используется Flatpak; AppImage оставлен для
+В основной сессии Umbriel работает с Noctalia. Для запасной сессии
+оставлен Niri. Файловый менеджер — Luciole (`gui-apps/luciole`).
+Настройки сессий собраны в разделе [«Рабочее окружение»](../desktop/environment/).
+
+Для части графических приложений используется Flatpak. AppImage оставлен для
 приложений с локальной интеграцией с рабочим столом.
 
 ## Нативные приложения
@@ -20,8 +24,8 @@ verified_on: [asus-b5402]
   [spotatui-overlay](https://github.com/vovanbl411/spotatui-overlay).
   Включены USE-флаги `cover`, `local-files`, `mpris`, `visualizer` и
   `youtube`.
-- **Vicinae** — `gui-apps/vicinae` из
-  [vicinae-overlay](https://github.com/vovanbl411/vicinae-overlay).
+- **yt-dlp** — `net-misc/yt-dlp`. Portage устанавливает `dev-lang/deno-bin`
+  как зависимость для работы yt-dlp.
 - **Firefox** — `www-client/firefox`; текущие USE-флаги и состояние
   `profile-sync-daemon` описаны ниже. Общие настройки — в
   [руководстве Firefox](../../../settings/firefox/).
@@ -31,9 +35,9 @@ verified_on: [asus-b5402]
 
 ### Firefox
 
-- Сборка использует Clang (`clang`) и нативный Wayland backend (`wayland`);
-  X11 backend отключён (`-X`). Ebuild требует хотя бы один backend: `X` или
-  `wayland`.
+- Firefox собирается с Clang (`clang`, `llvm_slot_23`) и нативным
+  Wayland backend (`wayland`). X11 backend отключён (`-X`).
+  Ebuild требует хотя бы один из флагов `X` или `wayland`.
 - Включён PGO (`pgo`); также включён обязательный для него `jumbo-build`.
 - `hwaccel` устанавливает настройки Gentoo, принудительно включающие
   аппаратный рендеринг. Фактическое состояние графики проверяется отдельно в
@@ -54,8 +58,8 @@ verified_on: [asus-b5402]
 
 - Активный профиль находится в `~/.config/thunderbird`. В нём настроены шесть
   IMAP-аккаунтов: четыре Gmail, один Yandex и один Mail.ru.
-- Текущий план Portage выбирает `wayland` и `pulseaudio`; `X`, `hwaccel` и
-  `system-pipewire` выключены. `-hwaccel` не определяет runtime renderer;
+- Thunderbird собран с `llvm_slot_23`, `wayland` и `pulseaudio`. Флаги
+  `X`, `hwaccel` и `system-pipewire` выключены. `-hwaccel` не определяет runtime renderer;
   `pulseaudio` задаёт audio backend через libpulse, а `system-pipewire` относится
   к WebRTC и screencast.
 - Тяжёлая сборка получает `p-cores ssd` через

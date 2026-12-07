@@ -86,14 +86,50 @@ doas eix-update             # rebuild the index after sync
 
 ### What is `@world`?
 
-- `@selected` — explicitly selected packages and sets (`selected-packages` +
-  `selected-sets`); it includes everything installed without `--oneshot`;
+- `@selected` — explicitly selected packages from `/var/lib/portage/world`
+  (`@selected-packages`) and sets from `/var/lib/portage/world_sets`
+  (`@selected-sets`);
 - `@system` and `@profile` — sets defined by the profile;
 - `@world` — includes `@selected`, `@system`, and `@profile`.
 
-Sets do not, by themselves, "include all dependencies": the resolver builds
-the full dependency graph for an operation, including packages needed by its
-targets.
+A set lists packages you want to install together. Portage resolves their
+dependencies when planning the installation or update.
+
+### User-defined package sets
+
+To update a group of command-line tools together, create
+`/etc/portage/sets/cli-tools` with one atom per line.
+
+```text
+app-shells/fzf
+sys-apps/ripgrep
+```
+
+When moving an atom from `world`, keep the full atom, including any slot
+or repository qualifiers (`category/package:slot::repository`). The
+rules in `package.use`, `package.accept_keywords`, `package.mask`, and
+`package.env` still apply.
+
+Check that Portage lists `cli-tools` and can plan an update for `@cli-tools`.
+
+```bash
+emerge --list-sets
+emerge --pretend --verbose --update @cli-tools
+```
+
+If the plan looks right, run the update. Without `--oneshot`, Portage can
+save the set selection. An `@cli-tools` entry in `world_sets` includes the
+set in future `@world` updates.
+
+```bash
+doas emerge --ask --verbose --update @cli-tools
+cat /var/lib/portage/world_sets
+```
+
+Once the entry appears, use `emerge --ask --deselect` to remove duplicate
+atoms from `world`. To deselect the whole set, run
+`emerge --deselect @cli-tools`. The set file and the installed packages stay
+in place. Preview cleanup with `emerge --pretend --depclean`.
 
 ### Update command
 
@@ -227,8 +263,8 @@ doas emerge --pretend --depclean          # review what will be removed
 doas emerge --ask --depclean              # perform the cleanup
 ```
 
-- `--deselect` removes a package from `@selected`; the package and its
-  dependencies become candidates for cleanup;
+- `--deselect` removes the explicit package selection from `world`. Cleanup
+  keeps the package if a selected set, profile, or dependency still requires it;
 - `--depclean` performs dependency-aware cleanup: it removes only packages no
   longer reachable from `@world`;
 - `emerge --depclean category/package` (`-c`) removes a specific package with

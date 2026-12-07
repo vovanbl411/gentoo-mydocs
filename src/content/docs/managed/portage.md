@@ -87,14 +87,50 @@ doas eix-update             # перестроить индекс после syn
 
 ### Что такое @world
 
-- `@selected` — явно выбранные пакеты и sets (`selected-packages` +
-  `selected-sets`); сюда попадает всё, что ставилось без `--oneshot`;
+- `@selected` — явно выбранные пакеты из `/var/lib/portage/world`
+  (`@selected-packages`) и наборы из `/var/lib/portage/world_sets`
+  (`@selected-sets`);
 - `@system` и `@profile` — наборы, задаваемые профилем;
 - `@world` — охватывает `@selected`, `@system` и `@profile`.
 
-Сами по себе sets не «включают все зависимости»: полный граф для операции
-строит resolver — в него попадают пакеты, необходимые для установки
-целевых.
+Набор перечисляет пакеты, которые вы хотите установить вместе. Их
+зависимости Portage подберёт при построении плана установки или обновления.
+
+### Пользовательские package sets
+
+Чтобы обновлять группу консольных утилит одной командой, создайте
+`/etc/portage/sets/cli-tools` и запишите по одному атому на строку.
+
+```text
+app-shells/fzf
+sys-apps/ripgrep
+```
+
+При переносе атома из `world` сохраните его целиком, включая слот и
+репозиторий, если они указаны (`category/package:slot::repository`).
+Правила для пакетов по-прежнему действуют из `package.use`,
+`package.accept_keywords`, `package.mask` и `package.env`.
+
+Проверьте, что Portage видит `cli-tools` и строит план для `@cli-tools`.
+
+```bash
+emerge --list-sets
+emerge --pretend --verbose --update @cli-tools
+```
+
+Если план подходит, выполните обновление. Без `--oneshot` Portage может
+сохранить выбор набора. Строка `@cli-tools` в `world_sets` означает, что
+набор войдёт в следующие обновления `@world`.
+
+```bash
+doas emerge --ask --verbose --update @cli-tools
+cat /var/lib/portage/world_sets
+```
+
+Когда запись появится, дублирующие атомы можно снять из `world` через
+`emerge --ask --deselect`. Чтобы снять выбор всего набора, выполните
+`emerge --deselect @cli-tools`. Файл набора и установленные пакеты
+сохранятся. Перед очисткой просмотрите `emerge --pretend --depclean`.
 
 ### Команда обновления
 
@@ -230,8 +266,8 @@ doas emerge --pretend --depclean          # посмотреть, что уйд�
 doas emerge --ask --depclean              # выполнить очистку
 ```
 
-- `--deselect` — убирает пакет из `@selected`; пакет и его зависимости
-  становятся кандидатами на очистку;
+- `--deselect` убирает явный выбор пакета из `world`. При очистке пакет
+  сохраняется, если его удерживает выбранный набор, профиль или зависимость;
 - `--depclean` — dependency-aware очистка: удаляет только то, что больше
   недостижимо из `@world`;
 - `emerge --depclean category/package` (`-c`) — dependency-aware удаление

@@ -3,21 +3,41 @@ title: Boot and Portage on ASUS ExpertBook B5402
 kind: system
 scope: system
 status: current
-last_verified: "2026-10-30"
+last_verified: "2026-12-08"
 verified_on: [asus-b5402]
 ---
 
 ## Current configuration
 
 - Gentoo uses `default/linux/amd64/23.0/no-multilib/hardened/systemd`.
-- Userspace is built with Clang/LLD from LLVM slot 22. The base C/C++ flags are `-march=alderlake -O2 -flto=thin`; the GNU runtime ABI remains primary.
+- Userspace defaults to Clang/LLD from LLVM slot 22 with the GNU runtime ABI. The base C/C++ flags are `-march=alderlake -O2 -flto=thin`. The kernel uses LLVM 23. The global `ACCEPT_KEYWORDS` value is `amd64`.
+- `/var/lib/portage/world` lists explicitly selected packages. The files in `/etc/portage/sets/` let you work with them in groups.
 - `sys-kernel/gentoo-kernel` is built on `gentoo-builder-01` as a GPKG with a version-specific `savedconfig` and two local patches. The laptop installs this package only from the binhost; `installkernel` and Dracut then create a UKI for systemd-boot.
 - `/etc/portage/make.conf` enables automatic retrieval of suitable GPKGs (`FEATURES=getbinpkg`). If no suitable package is available, ordinary `emerge` builds the ebuild locally. The kernel has a separate procedure that requires a binpkg and fails if one is unavailable.
 - Swap uses zram sized to half of RAM; zswap is disabled in the kernel config. C/C++ uses ccache, and Rust uses sccache.
 
+## Portage layout by function
+
+File names under `/etc/portage/` help you find settings for each part of the
+system. For example, `sets/55-desktop` lists desktop packages and
+`package.use/55-desktop` sets their USE flags. Look in
+`package.accept_keywords/` for `~amd64` exceptions and `package.mask/` for
+masks. The full list of categories from `00-toolchain` to `90-experiments`
+is in `/etc/portage/README.md`. `90-experiments` has only package policy.
+
+To preview a desktop update, run
+`emerge --pretend --verbose --update @55-desktop`. A regular `@world`
+update takes its explicit package selections from `world` because
+`world_sets` is empty on the laptop. For set registration, see the
+[Portage guide](../../../../managed/portage/#user-defined-package-sets).
+
+The separate `workstation-local-only` set lists packages for local builds.
+Portage uses `--usepkg-exclude` from `make.conf` when selecting binpkgs.
+
 ## Toolchain
 
 `make.conf` sets the default toolchain for userspace. Kernel parameters are overridden by a separate package environment and described in the kernel update section.
+Firefox and Thunderbird select `llvm_slot_23` through `package.use/70-applications`.
 
 File: `/etc/portage/make.conf`.
 
@@ -71,7 +91,7 @@ File: `/etc/portage/make.conf` on the laptop.
 
 ```makefile
 FEATURES="${FEATURES} getbinpkg"
-EMERGE_DEFAULT_OPTS="${EMERGE_DEFAULT_OPTS} --usepkg-exclude 'app-admin/keepassxc sys-auth/fprintd sys-auth/libfprint app-crypt/sbctl app-crypt/sbsigntools sys-boot/efibootmgr sys-kernel/installkernel sys-kernel/dracut sys-kernel/gentoo-kernel dev-util/perf sys-firmware/intel-microcode sys-kernel/linux-firmware sys-firmware/sof-firmware'"
+EMERGE_DEFAULT_OPTS="${EMERGE_DEFAULT_OPTS} --usepkg-exclude 'sys-auth/fprintd sys-auth/libfprint app-crypt/sbctl app-crypt/sbsigntools sys-boot/efibootmgr sys-kernel/installkernel sys-kernel/dracut sys-kernel/gentoo-kernel dev-util/perf sys-firmware/intel-microcode sys-kernel/linux-firmware sys-firmware/sof-firmware'"
 ```
 
 File: `/etc/portage/binrepos.conf/gentoo-builder.conf`. This is the only active remote binrepo:
@@ -96,7 +116,10 @@ doas emerge --pretend --verbose app-arch/zstd
 
 In the plan, `[binary ...]` means a GPKG and `[ebuild ...]` means a source build. If an expected package appears as an ebuild, first check that `getbinpkg` appears in `portageq envvar FEATURES`, the binhost is available, and USE/ABI settings match. Do not disable `--binpkg-respect-use`: an incompatible GPKG may install the wrong feature set.
 
-On the laptop, `--usepkg-exclude` specifies which GPKGs cannot be installed automatically. The builder uses a different setting, `--buildpkg-exclude`, to exclude packages from automatic GPKG creation during ordinary merges. The lists currently mirror each other.
+If KeePassXC appears as `[ebuild ...]` in the update plan, check the binhost
+index for a suitable GPKG. The laptop allows KeePassXC to be installed
+from a binpkg. In the builder configuration below, `--buildpkg-exclude`
+still keeps KeePassXC out of automatic GPKG builds during regular updates.
 
 The builder stores binary packages in GPKG format under `/var/cache/binpkgs`. `pkgdir-index-trusted` trusts the local `Packages` index to be current, while `compress-index` also writes a compressed copy for the binhost to serve.
 
@@ -117,21 +140,25 @@ portageq envvar FEATURES BINPKG_FORMAT PKGDIR
 
 Expect `buildpkg`, `gpkg`, and `/var/cache/binpkgs` among the reported values. If any differ, check `/etc/portage/make.conf` and overriding Portage settings before updating the builder.
 
-An ordinary builder update does not create GPKGs for excluded packages; an ordinary laptop update does not install them from the binrepo. These are separate controls on the two systems, not binpkg compatibility settings. `--usepkg-exclude` prevents selecting a binary package; it does not exclude an ebuild from the update plan. The ordinary laptop update commands below therefore explicitly exclude `sys-kernel/gentoo-kernel` and `virtual/dist-kernel`. The separate procedure builds both GPKGs for the laptop kernel on the builder without installing it there. The builder's own kernel (`sys-kernel/gentoo-kernel-bin`) is updated according to its ordinary package policy.
+During a regular laptop update, `--usepkg-exclude` keeps the listed
+packages on the source build path. To keep the laptop kernel out of that
+build, the regular update command separately excludes
+`sys-kernel/gentoo-kernel` and `virtual/dist-kernel`. The procedure below
+builds both laptop GPKGs on the builder. The builder's own kernel
+(`sys-kernel/gentoo-kernel-bin`) updates as usual.
 
 The packages are grouped by role:
 
 | Packages | Why they stay outside the ordinary binpkg flow |
 |----------|-------------------------------------------------|
-| `app-admin/keepassxc` | A local Portage patch is used for the installed version; a normal source merge ensures the patch is applied. |
-| `sys-auth/fprintd`, `sys-auth/libfprint` | `libfprint` uses a local patch set for the laptop's ELAN fingerprint reader; `fprintd` remains in the same hardware-specific stack. |
+| `sys-auth/fprintd`, `sys-auth/libfprint` | A local patch set for the laptop's ELAN fingerprint reader targets a specific version of `libfprint`. `fprintd` is part of the same stack. |
 | `app-crypt/sbctl`, `app-crypt/sbsigntools`, `sys-boot/efibootmgr` | These tools manage Secure Boot and UEFI on the laptop; the builder uses a different boot path (SeaBIOS/GRUB). Configuration and UEFI state stay on the laptop. |
 | `sys-kernel/installkernel`, `sys-kernel/dracut` | On the laptop, they are built for the `systemd-boot` and Dracut UKI path. The builder uses GRUB and does not generate the workstation UKI. Their package USE policy differs. |
 | `sys-kernel/gentoo-kernel` | A separate version-specific workflow uses `savedconfig` and local patches. It is built manually on the builder, bypassing the normal buildpkg exclusion. |
 | `dev-util/perf` | Its update is tied to the target system's kernel headers and configuration, so it is outside the portable userspace binpkg set. |
 | `sys-firmware/intel-microcode`, `sys-kernel/linux-firmware`, `sys-firmware/sof-firmware` | This is the laptop's firmware stack. Intel microcode also has `hostonly` enabled, which selects microcode for the processor available during the build. |
 
-An exclusion does not mean the binary format itself is incompatible; the local build follows the accepted package, patch, and boot policy. If an exclusion is no longer needed, change both `--buildpkg-exclude` and `--usepkg-exclude` after a separate compatibility check.
+Before changing the exclusions, check package compatibility and account for both settings: `--buildpkg-exclude` on the builder and `--usepkg-exclude` on the laptop.
 
 ## Ordinary Portage update
 
@@ -177,7 +204,9 @@ Prepare these on the builder for the selected version:
 - both patches in `/etc/portage/patches/sys-kernel/gentoo-kernel-<version>/`: `10-asus-wmi-user-status-led.patch` and `20-asus-b5402-headset-mic.patch`;
 - the same ebuild version that the laptop will install.
 
-The laptop kernel is built on the builder only as a binpkg; it is not installed into the builder system. The laptop also stores the corresponding version-specific `savedconfig` and both patches. Keep the working UKI before installing a new version. Current local patches are under `/etc/portage/patches/sys-kernel/`; patch directories are tied to the ebuild version and must be copied to the new version directory after checking that they still apply.
+Keep the patch files on the builder, where the GPKG is built. Before
+installing the new version on the laptop, keep a working UKI so you can
+boot the previous kernel if something goes wrong.
 
 Run two buildpkg-only steps on the builder. The first builds the kernel with the prepared config and patches without installing it into the builder runtime. The second creates the `virtual/dist-kernel` binpkg so the dependency closure is available to the laptop:
 

@@ -4,12 +4,12 @@
 
 | Параметр | Значение |
 |----------|----------|
-| Checkpoint updated | 2026-11-01 |
+| Checkpoint updated | 2026-12-08 |
 | Full-system audit baseline | 2026-09-22 — опорная сверка ядра, boot/UKI, graphics и polkit; полный аудит `/etc/portage` — 2026-09-14 |
-| Recent partial verification | Kernel/runtime packages and patch paths, profile/toolchain, graphics binding, memory, Wayland session and LED ABI/service — 2026-11-01 |
+| Recent partial verification | Выбор пакетов, локальная Portage policy, установленные пакеты и метаданные ядра — 2026-12-08 |
 | Builder/binhost production acceptance | CLOSED / PASS — 2026-10-10; automatic private binpkg consumption and source fallback entry accepted |
 | Ветка | `main` |
-| Система | Gentoo hardened/systemd; running kernel `7.2.13-bdsm`; установленная версия пакета указана ниже |
+| Система | Gentoo hardened/systemd, запущено ядро `7.3.8-bdsm` |
 | Аппаратура | ASUS ExpertBook B5402CBA, Intel Core i7-1260P (Alder Lake) |
 | Документация | Starlight RU/EN migration и documentation cleanup/reconciliation завершены; `check:i18n` входит в `npm run build` |
 
@@ -18,18 +18,26 @@
 
 ## Current state summary
 
+- **Portage на ноутбуке**. Ревизия завершена. 15 функциональных наборов
+  содержат те же 267 атомов, что и `world`, включая SLOT и репозиторий.
+  `world_sets` пуст. `workstation-local-only` хранится отдельно.
+  Категории от `00-toolchain` до `90-experiments` описаны в локальной
+  шпаргалке `/etc/portage/README.md`. Удалено 49 согласованных CPV, включая
+  тестовые композиторы, Vicinae и Fuzzel. Deno остался зависимостью yt-dlp.
+- **KeePassXC**. В локальном дереве `patches/` нет патча для KeePassXC.
+  База Portage не содержит записи о пользовательском патче для
+  установленного пакета. KeePassXC убран из `--usepkg-exclude` на ноутбуке.
 - **Профиль / toolchain**: `default/linux/amd64/23.0/no-multilib/hardened/systemd`;
   Clang и LLD `22.1.8`. В `/etc/portage/make.conf` заданы Alder Lake,
-  `-O2` и ThinLTO. Userspace остаётся на LLVM 22; отдельное окружение сборки
-  ядра использует LLVM 23. Принятые решения — в
+  `-O2` и ThinLTO. Глобальный `ACCEPT_KEYWORDS` — `amd64`, LLVM 22 —
+  по умолчанию для userspace. Ядро, Firefox и Thunderbird используют LLVM 23.
+  Принятые решения — в
   [сводке compiler optimization](src/content/docs/experiments/compiler-optimization/index.md)
   и [документе о загрузке и Portage](src/content/docs/systems/asus-b5402/system/boot-and-portage.md).
-- **Ядро**: запущено `7.2.13-bdsm`; установлены
-  `sys-kernel/gentoo-kernel` `7.2.13` и `7.2.14`, а также
-  `virtual/dist-kernel` `7.2.14`. Patch directories есть для `7.2.12` и
-  `7.2.13`; каталога `7.2.14` нет. Различие runtime и установленного пакета
-  зафиксировано; `7.2.14` не обозначается как запущенное или принятое ядро.
-  Готовность его UKI этим snapshot не подтверждена. Подробности процедуры — в
+- **Ядро**. Запущено `7.3.8-bdsm`. Установлены
+  `sys-kernel/gentoo-kernel` `7.3.6` и `7.3.8`, а также
+  `virtual/dist-kernel` `7.3.8`. В `user_patch.digests` обоих пакетов ядра
+  записаны патчи User-status LED и микрофона гарнитуры. Подробности процедуры — в
   [документе о загрузке и Portage](src/content/docs/systems/asus-b5402/system/boot-and-portage.md).
 - **Boot / security**: документированная схема — systemd-boot + UKI через
   Dracut, Secure Boot и TPM2/LUKS2. Это не новая проверка boot security.
@@ -38,8 +46,8 @@
 - **Graphics**: Intel Iris Xe привязан к `i915`; эксперимент с Xe завершён
   откатом, миграция на Xe не принята. [Состояние графики](src/content/docs/systems/asus-b5402/hardware/graphics.md).
 - **Desktop**: наблюдались Wayland и `XDG_CURRENT_DESKTOP=umbriel`.
-  Документированная основная архитектура — Umbriel + Noctalia; Niri остаётся
-  fallback. [Рабочее окружение](src/content/docs/systems/asus-b5402/desktop/environment.md).
+  Основное окружение — Umbriel + Noctalia, Niri остаётся fallback. Файловый
+  менеджер — Luciole. [Рабочее окружение](src/content/docs/systems/asus-b5402/desktop/environment.md).
 - **Memory**: zram `11.5G`, `zstd`, priority `100`; `vm.swappiness=100`.
   Runtime-параметр zswap недоступен, `/sys/module/zswap` отсутствует; это
   согласуется с отключённым `CONFIG_ZSWAP` в savedconfig. [Память и кэши](src/content/docs/systems/asus-b5402/system/boot-and-portage.md#память-и-кэши-сборки).
@@ -63,18 +71,14 @@
 
 ## Open items
 
-При этой сверке задачи ниже не выполнялись. Для неразрешённых пунктов статус
-сохранён; перед началом действия проверь актуальные условия.
-
 | Пункт | Текущий статус | Следующее действие / trigger |
 |-------|----------------|-----------------------------|
 | Builder SSH public-key / key-only access | PENDING; обычный SSH login — PASS | Проверить public-key login и key-only configuration отдельно от закрытого binhost scope |
 | KeePassXC conflict/merge recovery | PENDING / NOT YET ACCEPTED | Проверить восстановление после двух одновременно изменённых копий и KeePassXC merge по [phone-sync guide](src/content/docs/settings/keepassxc-phone-sync.md) |
 | Waydroid `=1.6.3` | Маска; снятие не подтверждено | При появлении исправленного релиза проверить его и решить вопрос снятия маски |
-| LLVM 23 для остальных пакетов | Перевод не начат; ядро уже на LLVM 23 | Когда ebuild'ы потребителей объявят `llvm_slot_23`, проверить resolver и принять решение о переходе; [toolchain](src/content/docs/systems/asus-b5402/system/boot-and-portage.md#toolchain) |
-| `linux-firmware-20260916` savedconfig | Не применяется при выключенном USE `savedconfig`; судьба файла не решена | Перепроверить отсутствие применения и решить, нужен ли сохранённый список |
-| `/etc/portage/profile/package.use.force` | Удаление пустого каталога не подтверждено | Проверить, что каталог всё ещё пуст и не нужен, перед удалением |
-| ccache | По записи 2026-10-02 лимит снижен до 20G | Проверить `ccache -s`; при hit rate заметно ниже ~15% поднять лимит до 30G; [решение](src/content/docs/systems/asus-b5402/system/boot-and-portage.md#toolchain) |
+| Функциональные sets в `@world` | Файлы подготовлены, `world_sets` пуст | Если будет принято решение о регистрации, проверить план `@world` и список depclean перед очисткой |
+| LLVM 23 для остальных потребителей | Глобально LLVM 22, отдельные правила для Firefox и Thunderbird | Когда нужные ebuild'ы объявят `llvm_slot_23`, проверить resolver; [toolchain](src/content/docs/systems/asus-b5402/system/boot-and-portage.md#toolchain) |
+| ccache | Лимит в `make.conf` — 20G | Проверить `ccache -s`; при hit rate заметно ниже ~15% поднять лимит до 30G; [решение](src/content/docs/systems/asus-b5402/system/boot-and-portage.md#память-и-кэши-сборки) |
 | TPM2 / PCR 7 | Влияние cmdline на PCR 7 остаётся гипотезой | При следующей смене cmdline снять `tpm2_pcrread sha256:7` до/после; при сбое unlock использовать [troubleshooting](src/content/docs/troubleshooting/luks-tpm2-unlock-after-uki-rebuild.md) |
 | Bluetooth HID / uinput | Проверка живым BT-устройством не подтверждена | При доступном устройстве проверить работу; старую успешную сборку не считать runtime acceptance |
 | Второй NVMe backup/data | PLAN — NOT APPLIED | Перед применением плана заново проверить устройства, разметку и данные; [план](src/content/docs/systems/asus-b5402/hardware/second-disk.md) |
