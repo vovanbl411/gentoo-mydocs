@@ -11,7 +11,7 @@ verified_on: [asus-b5402]
 
 - Gentoo uses `default/linux/amd64/23.0/no-multilib/hardened/systemd`.
 - Userspace defaults to Clang/LLD from LLVM slot 22 with the GNU runtime ABI. The base C/C++ flags are `-march=alderlake -O2 -flto=thin`. The kernel uses LLVM 23. The global `ACCEPT_KEYWORDS` value is `amd64`.
-- `/var/lib/portage/world` lists explicitly selected packages. The files in `/etc/portage/sets/` let you work with them in groups.
+- Explicit package selections are managed through 15 functional Portage sets.
 - `sys-kernel/gentoo-kernel` is built on `gentoo-builder-01` as a GPKG with a version-specific `savedconfig` and two local patches. The laptop installs this package only from the binhost; `installkernel` and Dracut then create a UKI for systemd-boot.
 - `/etc/portage/make.conf` enables automatic retrieval of suitable GPKGs (`FEATURES=getbinpkg`). If no suitable package is available, ordinary `emerge` builds the ebuild locally. The kernel has a separate procedure that requires a binpkg and fails if one is unavailable.
 - Swap uses zram sized to half of RAM; zswap is disabled in the kernel config. C/C++ uses ccache, and Rust uses sccache.
@@ -25,14 +25,15 @@ system. For example, `sets/55-desktop` lists desktop packages and
 masks. The full list of categories from `00-toolchain` to `90-experiments`
 is in `/etc/portage/README.md`. `90-experiments` has only package policy.
 
-To preview a desktop update, run
-`emerge --pretend --verbose --update @55-desktop`. A regular `@world`
-update takes its explicit package selections from `world` because
-`world_sets` is empty on the laptop. For set registration, see the
+For a regular `@world` update, Portage takes its explicit package selections
+from the sets registered in `/var/lib/portage/world_sets`.
+`/var/lib/portage/world` is empty. To preview just the desktop update, run
+`emerge --pretend --verbose --update @55-desktop`. For more on using sets, see the
 [Portage guide](../../../../managed/portage/#user-defined-package-sets).
 
-The separate `workstation-local-only` set lists packages for local builds.
-Portage uses `--usepkg-exclude` from `make.conf` when selecting binpkgs.
+The separate `workstation-local-only` set lists packages for local builds
+and stays outside `world_sets`. Portage uses `--usepkg-exclude` from
+`make.conf` when selecting binpkgs.
 
 ## Toolchain
 
@@ -116,10 +117,9 @@ doas emerge --pretend --verbose app-arch/zstd
 
 In the plan, `[binary ...]` means a GPKG and `[ebuild ...]` means a source build. If an expected package appears as an ebuild, first check that `getbinpkg` appears in `portageq envvar FEATURES`, the binhost is available, and USE/ABI settings match. Do not disable `--binpkg-respect-use`: an incompatible GPKG may install the wrong feature set.
 
-If KeePassXC appears as `[ebuild ...]` in the update plan, check the binhost
-index for a suitable GPKG. The laptop allows KeePassXC to be installed
-from a binpkg. In the builder configuration below, `--buildpkg-exclude`
-still keeps KeePassXC out of automatic GPKG builds during regular updates.
+The laptop's `--usepkg-exclude` list and the builder's `--buildpkg-exclude`
+list contain the same 12 atoms. The builder can create a GPKG for KeePassXC
+during a regular update, and the laptop can install it if the package matches.
 
 The builder stores binary packages in GPKG format under `/var/cache/binpkgs`. `pkgdir-index-trusted` trusts the local `Packages` index to be current, while `compress-index` also writes a compressed copy for the binhost to serve.
 
@@ -129,7 +129,7 @@ File: `/etc/portage/make.conf` on the builder.
 FEATURES="${FEATURES} buildpkg binpkg-logs compress-index pkgdir-index-trusted"
 BINPKG_FORMAT="gpkg"
 PKGDIR="/var/cache/binpkgs"
-EMERGE_DEFAULT_OPTS="${EMERGE_DEFAULT_OPTS} --buildpkg-exclude 'app-admin/keepassxc sys-auth/fprintd sys-auth/libfprint app-crypt/sbctl app-crypt/sbsigntools sys-boot/efibootmgr sys-kernel/installkernel sys-kernel/dracut sys-kernel/gentoo-kernel dev-util/perf sys-firmware/intel-microcode sys-kernel/linux-firmware sys-firmware/sof-firmware'"
+EMERGE_DEFAULT_OPTS="${EMERGE_DEFAULT_OPTS} --buildpkg-exclude 'sys-auth/fprintd sys-auth/libfprint app-crypt/sbctl app-crypt/sbsigntools sys-boot/efibootmgr sys-kernel/installkernel sys-kernel/dracut sys-kernel/gentoo-kernel dev-util/perf sys-firmware/intel-microcode sys-kernel/linux-firmware sys-firmware/sof-firmware'"
 ```
 
 Check the effective values after changing Portage configuration:

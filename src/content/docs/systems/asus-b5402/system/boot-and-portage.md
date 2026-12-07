@@ -11,7 +11,7 @@ verified_on: [asus-b5402]
 
 - Gentoo использует профиль `default/linux/amd64/23.0/no-multilib/hardened/systemd`.
 - Для userspace по умолчанию используется Clang/LLD из LLVM slot 22 с GNU runtime ABI. Базовые C/C++ флаги — `-march=alderlake -O2 -flto=thin`. Для ядра используется LLVM 23. Глобальный `ACCEPT_KEYWORDS` — `amd64`.
-- Явно выбранные пакеты перечислены в `/var/lib/portage/world`. Файлы в `/etc/portage/sets/` позволяют обращаться к ним группами.
+- Явный выбор пакетов ведётся через 15 функциональных наборов Portage.
 - `sys-kernel/gentoo-kernel` собирается на `gentoo-builder-01` в GPKG с подготовленным для этой версии `savedconfig` и двумя локальными патчами. На ноутбуке этот пакет ставится только из binhost; затем `installkernel` и Dracut создают UKI для systemd-boot.
 - `/etc/portage/make.conf` включает автоматическое получение подходящих GPKG (`FEATURES=getbinpkg`). Если подходящего пакета нет, обычный `emerge` собирает ebuild локально. Для ядра действует отдельная процедура, которая требует binpkg и завершится ошибкой, если его нет.
 - Для swap используется zram объёмом в половину RAM; zswap отключён в kernel config. C/C++ использует ccache, Rust — sccache.
@@ -25,14 +25,15 @@ verified_on: [asus-b5402]
 Полный перечень категорий от `00-toolchain` до `90-experiments` есть в
 `/etc/portage/README.md`. У `90-experiments` есть только правила для пакетов.
 
-Чтобы посмотреть план обновления рабочего окружения, запроси
-`emerge --pretend --verbose --update @55-desktop`. Обычное обновление
-`@world` берёт явный выбор пакетов из `world`: файл `world_sets` на
-ноутбуке пуст. Порядок регистрации набора описан в
+При обновлении `@world` Portage берёт явный выбор пакетов из наборов,
+зарегистрированных в `/var/lib/portage/world_sets`. Файл
+`/var/lib/portage/world` пуст. Чтобы посмотреть план только для рабочего
+окружения, выполни `emerge --pretend --verbose --update @55-desktop`.
+Порядок работы с наборами описан в
 [руководстве Portage](../../../../managed/portage/#пользовательские-package-sets).
 
 Отдельный набор `workstation-local-only` служит списком пакетов для
-локальной сборки. При выборе binpkg Portage использует
+локальной сборки и в `world_sets` не входит. При выборе binpkg Portage использует
 `--usepkg-exclude` из `make.conf`.
 
 ## Toolchain
@@ -117,11 +118,9 @@ doas emerge --pretend --verbose app-arch/zstd
 
 В плане строка `[binary ...]` означает GPKG, `[ebuild ...]` — сборку из исходников. Если ожидаемый пакет показан как `ebuild`, сначала проверь, что `getbinpkg` есть в `portageq envvar FEATURES`, binhost доступен, а USE и ABI совпадают. Не отключай `--binpkg-respect-use`: несовместимый binpkg может установить неверный набор функций.
 
-Если в плане обновления KeePassXC виден `[ebuild ...]`, проверь наличие
-подходящего GPKG в индексе binhost. На ноутбуке KeePassXC разрешён для
-установки из binpkg. В конфигурации builder ниже `--buildpkg-exclude`
-по-прежнему исключает его из автоматической сборки GPKG при обычном
-обновлении.
+Списки `--usepkg-exclude` на ноутбуке и `--buildpkg-exclude` на builder
+содержат одинаковые 12 атомов. Builder может собрать GPKG для KeePassXC
+при обычном обновлении, а ноутбук установит его, если пакет подходит.
 
 Builder кладёт бинарные пакеты в `/var/cache/binpkgs` в формате GPKG. `pkgdir-index-trusted` полагается на актуальный локальный индекс `Packages`, а `compress-index` сохраняет также его сжатую копию для выдачи binhost.
 
@@ -131,7 +130,7 @@ Builder кладёт бинарные пакеты в `/var/cache/binpkgs` в ф
 FEATURES="${FEATURES} buildpkg binpkg-logs compress-index pkgdir-index-trusted"
 BINPKG_FORMAT="gpkg"
 PKGDIR="/var/cache/binpkgs"
-EMERGE_DEFAULT_OPTS="${EMERGE_DEFAULT_OPTS} --buildpkg-exclude 'app-admin/keepassxc sys-auth/fprintd sys-auth/libfprint app-crypt/sbctl app-crypt/sbsigntools sys-boot/efibootmgr sys-kernel/installkernel sys-kernel/dracut sys-kernel/gentoo-kernel dev-util/perf sys-firmware/intel-microcode sys-kernel/linux-firmware sys-firmware/sof-firmware'"
+EMERGE_DEFAULT_OPTS="${EMERGE_DEFAULT_OPTS} --buildpkg-exclude 'sys-auth/fprintd sys-auth/libfprint app-crypt/sbctl app-crypt/sbsigntools sys-boot/efibootmgr sys-kernel/installkernel sys-kernel/dracut sys-kernel/gentoo-kernel dev-util/perf sys-firmware/intel-microcode sys-kernel/linux-firmware sys-firmware/sof-firmware'"
 ```
 
 Проверь эффективные значения после изменений Portage config:

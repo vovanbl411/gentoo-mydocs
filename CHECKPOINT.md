@@ -18,15 +18,22 @@
 
 ## Current state summary
 
-- **Portage на ноутбуке**. Ревизия завершена. 15 функциональных наборов
-  содержат те же 267 атомов, что и `world`, включая SLOT и репозиторий.
-  `world_sets` пуст. `workstation-local-only` хранится отдельно.
+- **Portage на ноутбуке**. Миграция завершена. В
+  `/var/lib/portage/world_sets` зарегистрировано 15 функциональных наборов.
+  В них сохранены все 267 выбранных атомов, включая SLOT и репозиторий.
+  `/var/lib/portage/world` пуст. `workstation-local-only` хранится отдельно
+  и в `world_sets` не входит. Установлено 1468 пакетов.
+  Предварительный план `@world` показал 0 обновлений и ни одного нового
+  конфликта. Прежний конфликт libclc/Mesa сохраняется.
+  Предварительный план depclean показал 0 удалений.
   Категории от `00-toolchain` до `90-experiments` описаны в локальной
   шпаргалке `/etc/portage/README.md`. Удалено 49 согласованных CPV, включая
   тестовые композиторы, Vicinae и Fuzzel. Deno остался зависимостью yt-dlp.
 - **KeePassXC**. В локальном дереве `patches/` нет патча для KeePassXC.
   База Portage не содержит записи о пользовательском патче для
-  установленного пакета. KeePassXC убран из `--usepkg-exclude` на ноутбуке.
+  установленного пакета. KeePassXC отсутствует в `--usepkg-exclude`
+  на ноутбуке и `--buildpkg-exclude` на builder. В обоих списках
+  одинаковые 12 атомов.
 - **Профиль / toolchain**: `default/linux/amd64/23.0/no-multilib/hardened/systemd`;
   Clang и LLD `22.1.8`. В `/etc/portage/make.conf` заданы Alder Lake,
   `-O2` и ThinLTO. Глобальный `ACCEPT_KEYWORDS` — `amd64`, LLVM 22 —
@@ -76,7 +83,6 @@
 | Builder SSH public-key / key-only access | PENDING; обычный SSH login — PASS | Проверить public-key login и key-only configuration отдельно от закрытого binhost scope |
 | KeePassXC conflict/merge recovery | PENDING / NOT YET ACCEPTED | Проверить восстановление после двух одновременно изменённых копий и KeePassXC merge по [phone-sync guide](src/content/docs/settings/keepassxc-phone-sync.md) |
 | Waydroid `=1.6.3` | Маска; снятие не подтверждено | При появлении исправленного релиза проверить его и решить вопрос снятия маски |
-| Функциональные sets в `@world` | Файлы подготовлены, `world_sets` пуст | Если будет принято решение о регистрации, проверить план `@world` и список depclean перед очисткой |
 | LLVM 23 для остальных потребителей | Глобально LLVM 22, отдельные правила для Firefox и Thunderbird | Когда нужные ebuild'ы объявят `llvm_slot_23`, проверить resolver; [toolchain](src/content/docs/systems/asus-b5402/system/boot-and-portage.md#toolchain) |
 | ccache | Лимит в `make.conf` — 20G | Проверить `ccache -s`; при hit rate заметно ниже ~15% поднять лимит до 30G; [решение](src/content/docs/systems/asus-b5402/system/boot-and-portage.md#память-и-кэши-сборки) |
 | TPM2 / PCR 7 | Влияние cmdline на PCR 7 остаётся гипотезой | При следующей смене cmdline снять `tpm2_pcrread sha256:7` до/после; при сбое unlock использовать [troubleshooting](src/content/docs/troubleshooting/luks-tpm2-unlock-after-uki-rebuild.md) |
