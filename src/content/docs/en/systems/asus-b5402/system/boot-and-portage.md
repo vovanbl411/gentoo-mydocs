@@ -11,7 +11,7 @@ verified_on: [asus-b5402]
 
 - Gentoo uses `default/linux/amd64/23.0/no-multilib/hardened/systemd`.
 - Userspace defaults to Clang/LLD from LLVM slot 22 with the GNU runtime ABI. The base C/C++ flags are `-march=alderlake -O2 -flto=thin`. The kernel uses LLVM 23. The global `ACCEPT_KEYWORDS` value is `amd64`.
-- There are 1457 installed CPVs and 15 registered functional Portage sets. `package.use/` has 133 local rules with 379 flag assignments.
+- Explicit package selections use functional Portage sets and the direct `world` file.
 - `sys-kernel/gentoo-kernel` is built on `gentoo-builder-01` as a GPKG with a version-specific `savedconfig` and two local patches. The laptop installs this package only from the binhost; `installkernel` and Dracut then create a UKI for systemd-boot.
 - `/etc/portage/make.conf` enables automatic retrieval of suitable GPKGs (`FEATURES=getbinpkg`). If no suitable package is available, ordinary `emerge` builds the ebuild locally. The kernel has a separate procedure that requires a binpkg and fails if one is unavailable.
 - Swap uses zram sized to half of RAM; zswap is disabled in the kernel config. C/C++ uses ccache, and Rust uses sccache.
@@ -39,22 +39,20 @@ and stays outside `world_sets`. Portage uses `--usepkg-exclude` from
 ## USE policy
 
 `/etc/portage/make.conf` defines the global policy: host OpenCL is disabled
-(`-opencl`), and the obsolete `-consolekit` flag was removed. Global `pgo`,
-`custom-cflags`, security flags, and `USE_EXPAND` settings are unchanged.
-See [graphics without host OpenCL](../../hardware/graphics/).
+(`-opencl`); `pgo`, `custom-cflags`, security flags, and `USE_EXPAND` settings
+are defined there too. See [graphics without host OpenCL](../../hardware/graphics/).
 
-Keep package settings, exceptions, and deliberate pins that must hold
-independently of global policy in `/etc/portage/package.use/`. Inactive rules
-and their associated `~amd64` exceptions were removed, along with unnecessary
-repeats of global flags. There is no separate policy for `cpptrace`;
-`app-containers/docker-credential-helpers` retains `keyring`.
+Use `/etc/portage/package.use/` for package settings and exceptions.
+Repeat a global flag in a package rule only when the flag must apply
+regardless of global policy. There is no separate policy for `cpptrace`;
+`app-containers/docker-credential-helpers` uses `keyring`.
 
 - `/etc/portage/package.use/75-development` sets `elfutils` for
   `dev-debug/strace`: `strace -k /usr/bin/true` prints stack frames (`unwind`
   is disabled).
-- `/etc/portage/package.use/35-hardware` keeps `uefi gnutls` for
-  `sys-apps/fwupd` and adds `bash-completion`. The `fwupdmgr` completion is
-  installed at `/usr/share/bash-completion/completions/fwupdmgr`.
+- `/etc/portage/package.use/35-hardware` sets `uefi gnutls bash-completion`
+  for `sys-apps/fwupd`. The `fwupdmgr` completion is installed at
+  `/usr/share/bash-completion/completions/fwupdmgr`.
 
 ## Toolchain
 

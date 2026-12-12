@@ -120,7 +120,7 @@ TOML-файлы хранятся отдельно от пакета.
 ## Связанные материалы
 
 - [Umbriel](../umbriel/) — запуск оболочки в основной сессии.
-- [Niri](../niri/) — конфигурация запасной сессии.
+- [Niri](../niri/) — настройка Wayland-композитора Niri.
 - [Noctalia на ASUS B5402](../../systems/asus-b5402/desktop/noctalia/)
 - [Документация Noctalia](https://docs.noctalia.dev/noctalia/configuration/)
 - [Исходный код Noctalia](https://github.com/noctalia-dev/noctalia)

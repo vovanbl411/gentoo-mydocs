@@ -44,8 +44,8 @@ This variable selects the Mesa OpenGL driver. For package builds, Portage uses
 ### OpenCL and hardware video
 
 Global `-opencl` disables host OpenCL, including Mesa's Rusticl
-implementation: the native applications in this setup do not need that
-compute feature. OpenGL, EGL, Vulkan, and VA-API do not depend on it.
+implementation: the workloads tested did not show a need for host OpenCL.
+OpenGL, EGL, Vulkan, and VA-API do not depend on it.
 Native FFmpeg is built without OpenCL but retains VA-API, QSV (through
 `libvpl`), and Vulkan. Hardware H.264 encoding through `h264_vaapi` was
 verified on synthetic video. [Kdenlive on Flatpak](../../applications/#flatpak)

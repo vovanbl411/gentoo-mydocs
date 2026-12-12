@@ -3,7 +3,7 @@ title: Desktop environment on ASUS ExpertBook B5402
 kind: system
 scope: system
 status: current
-last_verified: "2026-10-31"
+last_verified: "2026-12-12"
 verified_on: [asus-b5402]
 ---
 
@@ -11,7 +11,7 @@ verified_on: [asus-b5402]
 
 The desktop on ASUS B5402 runs in a Wayland Umbriel session
 (`XDG_CURRENT_DESKTOP=umbriel`). Noctalia is the shell. Login uses greetd and
-tuigreet. Niri configuration is retained as a fallback path.
+tuigreet.
 
 ## Session startup
 
@@ -61,19 +61,18 @@ requests a secret.
 - `~/.config/gtk-4.0/gtk.css` imports the Noctalia palette from `noctalia.css`;
   `settings.ini` sets the dark-theme preference.
 
-## Niri fallback session
+## Niri
 
-The `gui-wm/niri` package is installed. The `~/.config/niri/` configuration
-and `~/.config/xdg-desktop-portal/niri-portals.conf` are retained as a fallback
-path. The Niri launch has not been tested separately with this configuration.
+The `gui-wm/niri` package is not installed, so there is no ready-to-use Niri
+fallback session. The `~/.config/niri/` directory remains, but
+`~/.config/xdg-desktop-portal/niri-portals.conf` is absent.
 
 ## Polkit
 
 The Umbriel session uses `polkit-gnome-authentication-agent-1`, launched from
 the system XDG Autostart entry
 `/etc/xdg/autostart/polkit-gnome-authentication-agent-1.desktop`. The Umbriel
-configuration does not launch a second agent; the manual launch in the Niri
-configuration is commented out.
+configuration does not launch a second agent.
 
 ## Related material
 

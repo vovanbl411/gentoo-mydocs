@@ -119,7 +119,7 @@ stored separately from the package.
 ## Related material
 
 - [Umbriel](../umbriel/) — starting the shell in the primary session.
-- [Niri](../niri/) — configuring the fallback session.
+- [Niri](../niri/) — configuring the Niri Wayland compositor.
 - [Noctalia on ASUS B5402](../../systems/asus-b5402/desktop/noctalia/)
 - [Noctalia documentation](https://docs.noctalia.dev/noctalia/configuration/)
 - [Noctalia source code](https://github.com/noctalia-dev/noctalia)

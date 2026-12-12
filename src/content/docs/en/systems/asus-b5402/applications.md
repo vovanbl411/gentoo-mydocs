@@ -9,8 +9,7 @@ verified_on: [asus-b5402]
 
 ## Current state
 
-The main session runs Umbriel with Noctalia. Niri is available as a fallback
-session. Luciole (`gui-apps/luciole`) is the file manager. See
+Umbriel runs with Noctalia. Luciole (`gui-apps/luciole`) is the file manager. See
 [Desktop environment](../desktop/environment/) for the session settings.
 
 Some GUI applications use Flatpak. AppImage is used where local desktop
@@ -47,7 +46,7 @@ integration matters.
 
   File: `/etc/portage/package.use/55-desktop` (wlroots entry).
 
-  ```conf
+  ```text
   gui-libs/wlroots:0.20 X
   ```
 
@@ -101,9 +100,10 @@ installed from a locally built Flatpak bundle.
   covered in the [ChatGPT Desktop guide](../../../settings/chatgpt-desktop/).
 - OBS Studio — `com.obsproject.Studio`. This system uses the Flatpak build;
   installation options are covered in the [OBS Studio guide](../../../settings/obs-studio/).
-- Kdenlive — `org.kde.kdenlive`, with the `org.kde.Platform//6.11` runtime
-  and the `org.freedesktop.Platform.GL.default` and
-  `org.freedesktop.Platform.VAAPI.Intel` extensions. If Kdenlive uses OpenCL,
+- Kdenlive — `org.kde.kdenlive`, with the `org.kde.Platform` runtime and the
+  `org.freedesktop.Platform.GL.default` extension for graphics acceleration
+  and `org.freedesktop.Platform.VAAPI.Intel` for hardware video.
+  If Kdenlive uses OpenCL,
   its libraries come from the Flatpak environment, independently of
   [the host's `-opencl`](../hardware/graphics/#opencl-and-hardware-video).
 - Spotify — `com.spotify.Client`; it is installed alongside native spotatui.

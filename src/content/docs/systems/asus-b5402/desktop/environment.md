@@ -3,7 +3,7 @@ title: Рабочее окружение ASUS ExpertBook B5402
 kind: system
 scope: system
 status: current
-last_verified: "2026-10-31"
+last_verified: "2026-12-12"
 verified_on: [asus-b5402]
 ---
 
@@ -11,7 +11,7 @@ verified_on: [asus-b5402]
 
 Рабочий стол ASUS B5402 работает в Wayland-сессии Umbriel
 (`XDG_CURRENT_DESKTOP=umbriel`). Оболочка — Noctalia. Для входа используется
-greetd с tuigreet. Niri и его конфигурация сохранены как запасной вариант.
+greetd с tuigreet.
 
 ## Запуск сессии
 
@@ -59,19 +59,18 @@ Keyring; при обращении к хранилищу может потреб
 - `~/.config/gtk-4.0/gtk.css` импортирует палитру Noctalia из
   `noctalia.css`; `settings.ini` задаёт предпочтение тёмной темы.
 
-## Запасная сессия Niri
+## Niri
 
-Пакет `gui-wm/niri` установлен; конфигурация Niri (`~/.config/niri/`) и
-portal-файл `~/.config/xdg-desktop-portal/niri-portals.conf` сохранены для
-возврата к Niri. Текущая конфигурация Niri отдельно не проверялась.
+Пакет `gui-wm/niri` не установлен, поэтому готовой запасной сессии Niri нет.
+Каталог `~/.config/niri/` сохранился; файла
+`~/.config/xdg-desktop-portal/niri-portals.conf` нет.
 
 ## Polkit
 
 В Umbriel-сессии используется `polkit-gnome-authentication-agent-1`, который
 запускается из системной записи XDG Autostart
 `/etc/xdg/autostart/polkit-gnome-authentication-agent-1.desktop`. Отдельный
-запуск агента в конфигурации Umbriel не задан; ручной запуск в конфигурации
-Niri закомментирован.
+запуск агента в конфигурации Umbriel не задан.
 
 ## Связанные материалы
 

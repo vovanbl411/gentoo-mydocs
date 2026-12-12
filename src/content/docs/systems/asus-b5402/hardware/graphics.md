@@ -44,8 +44,8 @@ MESA_LOADER_DRIVER_OVERRIDE="iris"
 ### OpenCL и аппаратное видео
 
 Хостовый OpenCL, включая реализацию Rusticl в Mesa, отключён через глобальный
-`-opencl`: нативным приложениям в текущей конфигурации не нужна эта
-вычислительная возможность. OpenGL, EGL, Vulkan и VA-API от неё не зависят.
+`-opencl`: в проверенных рабочих сценариях потребность в хостовом OpenCL
+не обнаружена. OpenGL, EGL, Vulkan и VA-API от неё не зависят.
 Нативный FFmpeg собран без OpenCL, но с VA-API, QSV (через `libvpl`) и Vulkan;
 аппаратное кодирование H.264 через `h264_vaapi` проверено на синтетическом видео.
 [Flatpak Kdenlive](../../applications/#flatpak) использует библиотеки своего

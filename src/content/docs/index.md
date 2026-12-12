@@ -31,8 +31,7 @@ Secure Boot и TPM 2.0.
   не проверен.
 - [Базовая настройка системы](./installation/base-system/) — пример
   конфигурации Portage и toolchain, который нужно адаптировать под свою систему.
-- [Umbriel и Noctalia](./desktop/umbriel/) — текущее Wayland-окружение;
-  [Niri](./desktop/niri/) остаётся запасной сессией.
+- [Umbriel и Noctalia](./desktop/umbriel/) — текущее Wayland-окружение.
 - [ASUS ExpertBook B5402](./systems/asus-b5402/) — текущее документированное
   состояние эталонной системы.
 

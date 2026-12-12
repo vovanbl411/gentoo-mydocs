@@ -18,8 +18,7 @@ verified_on: [asus-b5402]
 - `sys-kernel/gentoo-kernel` собирается на `gentoo-builder-01` в GPKG и
   устанавливается на ноутбуке из private binrepo. Загрузка: systemd-boot → UKI,
   собранный Dracut → LUKS2/TPM2 → Btrfs.
-- Рабочий стол — Umbriel + Noctalia; Niri остаётся запасной сессией. Вход —
-  через greetd/tuigreet.
+- Рабочий стол — Umbriel + Noctalia. Вход — через greetd/tuigreet.
 - Intel Iris Xe; текущий драйвер ядра — `i915`. Графический стек включает
   Mesa и Vulkan.
 - Btrfs + Snapper; сборочные каталоги и кэши отделены от снимков корня.
@@ -34,8 +33,7 @@ verified_on: [asus-b5402]
 ## Рабочий стол
 
 - [Noctalia](desktop/noctalia/) — оболочка рабочего стола и уведомления.
-- [Umbriel, Niri, порталы и GTK](desktop/environment/) — композитор, вход,
-  порталы и запасная сессия Niri.
+- [Umbriel, порталы и GTK](desktop/environment/) — композитор, вход и порталы.
 
 ## Оборудование
 

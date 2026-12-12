@@ -9,8 +9,7 @@ verified_on: [asus-b5402]
 
 ## Текущее состояние
 
-В основной сессии Umbriel работает с Noctalia. Для запасной сессии
-оставлен Niri. Файловый менеджер — Luciole (`gui-apps/luciole`).
+Umbriel работает с Noctalia. Файловый менеджер — Luciole (`gui-apps/luciole`).
 Настройки сессий собраны в разделе [«Рабочее окружение»](../desktop/environment/).
 
 Для части графических приложений используется Flatpak. AppImage оставлен для
@@ -47,7 +46,7 @@ verified_on: [asus-b5402]
 
   Файл: `/etc/portage/package.use/55-desktop` (строка для wlroots).
 
-  ```conf
+  ```text
   gui-libs/wlroots:0.20 X
   ```
 
@@ -103,9 +102,10 @@ OBS Studio, Kdenlive, Spotify и Flatseal получены из Flathub; ChatGPT
 - OBS Studio — `com.obsproject.Studio`. На этой системе используется
   Flatpak-вариант; варианты установки описаны в
   [руководстве OBS Studio](../../../settings/obs-studio/).
-- Kdenlive — `org.kde.kdenlive`, runtime `org.kde.Platform//6.11` с
-  расширениями `org.freedesktop.Platform.GL.default` и
-  `org.freedesktop.Platform.VAAPI.Intel`. Если Kdenlive использует OpenCL,
+- Kdenlive — `org.kde.kdenlive`, runtime `org.kde.Platform` с
+  расширениями `org.freedesktop.Platform.GL.default` для графического ускорения
+  и `org.freedesktop.Platform.VAAPI.Intel` для аппаратного видео.
+  Если Kdenlive использует OpenCL,
   его библиотеки поставляет Flatpak-окружение, независимо от
   [хостового `-opencl`](../hardware/graphics/#opencl-и-аппаратное-видео).
 - Spotify — `com.spotify.Client`; он установлен одновременно с нативным spotatui.

@@ -31,8 +31,7 @@ Snapper, Secure Boot, and TPM 2.0.
   in this guide.
 - [Base system configuration](./installation/base-system/) — a Portage and
   toolchain example to adapt to your system.
-- [Umbriel and Noctalia](./desktop/umbriel/) — the current Wayland desktop;
-  [Niri](./desktop/niri/) remains the fallback session.
+- [Umbriel and Noctalia](./desktop/umbriel/) — the current Wayland desktop.
 - [ASUS ExpertBook B5402](./systems/asus-b5402/) — the documented current state
   of the reference workstation.
 

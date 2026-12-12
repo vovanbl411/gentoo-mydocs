@@ -147,10 +147,7 @@ portageq envvar PYTHON_SINGLE_TARGET PYTHON_TARGETS
 `app-misc/fastfetch`, `media-gfx/imagemagick`, `media-libs/mesa`,
 `media-libs/x264` и `media-video/ffmpeg` и согласует их сборки с ноутбуком.
 Для `dev-debug/strace` согласованы `elfutils -unwind`, для `sys-apps/fwupd` —
-`bash-completion`. Опубликованные GPKG всех семи пакетов совпадают с
-установленными на ноутбуке по идентификатору и времени сборки и контрольным
-суммам; Portage выбирает их с включённой проверкой USE. Эти GPKG собраны для
-`x86-64-v3`, а локальные сборки ноутбука по-прежнему используют `alderlake`.
+`bash-completion`.
 
 Для `sys-devel/binutils` и `x11-libs/pango` сохранены отдельные настройки
 сборки через GCC/BFD. Основная сборка использует Clang/LLD, а целевая

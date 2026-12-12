@@ -17,8 +17,7 @@ state and decisions; reusable guides are in the site's topic sections.
 - `sys-kernel/gentoo-kernel` is built as a GPKG on `gentoo-builder-01` and
   delivered to the workstation through a private binrepo. Boot flow:
   systemd-boot → a Dracut-generated UKI → LUKS2/TPM2 → Btrfs.
-- Desktop: Umbriel + Noctalia; Niri remains a fallback session. Login uses
-  greetd/tuigreet.
+- Desktop: Umbriel + Noctalia. Login uses greetd/tuigreet.
 - Intel Iris Xe; the current kernel driver is `i915`. The graphics stack
   includes Mesa and Vulkan.
 - Btrfs + Snapper; build directories and caches are kept outside root
@@ -33,8 +32,8 @@ state and decisions; reusable guides are in the site's topic sections.
 ## Desktop
 
 - [Noctalia](desktop/noctalia/) — desktop shell and notifications.
-- [Umbriel, Niri, portals, and GTK](desktop/environment/) — compositor, login,
-  portals, and the Niri fallback session.
+- [Umbriel, portals, and GTK](desktop/environment/) — compositor, login, and
+  portals.
 
 ## Hardware
 

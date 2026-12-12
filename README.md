@@ -9,7 +9,7 @@ verified_on: []
 # Gentoo Linux Documentation
 
 Практические руководства по Gentoo Linux: hardened-профиль с systemd, LLVM
-toolchain, Pure Wayland на Umbriel и Noctalia (Niri — fallback), systemd-boot и UKI через Dracut,
+toolchain, Pure Wayland на Umbriel и Noctalia, systemd-boot и UKI через Dracut,
 Btrfs и Snapper, Secure Boot, TPM 2.0 и LUKS2. Отдельные материалы посвящены
 сканеру отпечатков ELAN и KeePassXC: резервным копиям и синхронизации
 live-базы с Android через Syncthing и KeePassDX.
@@ -25,7 +25,7 @@ live-базы с Android через Syncthing и KeePassDX.
 - [Базовая настройка после установки](src/content/docs/installation/base-system.md)
 - [Загрузка через systemd-boot и UKI](src/content/docs/installation/systemd-uki-setup.md)
 - [Настроить Umbriel и Noctalia](src/content/docs/desktop/umbriel.md)
-- [Niri — запасная сессия](src/content/docs/desktop/niri.md)
+- [Настроить Niri](src/content/docs/desktop/niri.md)
 - [Состояние эталонной системы ASUS B5402](src/content/docs/systems/asus-b5402/index.md)
 
 ## Руководства
@@ -40,7 +40,7 @@ live-базы с Android через Syncthing и KeePassDX.
 ### Рабочий стол
 
 - [Umbriel](src/content/docs/desktop/umbriel.md) — установка, запуск Noctalia и возврат к Niri.
-- [Niri](src/content/docs/desktop/niri.md) — запасной Wayland-композитор.
+- [Niri](src/content/docs/desktop/niri.md) — альтернативный Wayland-композитор.
 - [Noctalia Shell](src/content/docs/desktop/noctalia-shell.md) — оболочка для Umbriel и Niri.
 - [Уведомления](src/content/docs/desktop/notifications.md) — Freedesktop/Noctalia/libnotify stack.
 - [Wayland portals](src/content/docs/desktop/wayland-portals.md) — скринкастинг и системные диалоги.

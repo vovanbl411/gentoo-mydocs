@@ -53,8 +53,8 @@
 - **Graphics**: Intel Iris Xe привязан к `i915`; эксперимент с Xe завершён
   откатом, миграция на Xe не принята. [Состояние графики](src/content/docs/systems/asus-b5402/hardware/graphics.md).
 - **Desktop**: наблюдались Wayland и `XDG_CURRENT_DESKTOP=umbriel`.
-  Основное окружение — Umbriel + Noctalia, Niri остаётся fallback. Файловый
-  менеджер — Luciole. [Рабочее окружение](src/content/docs/systems/asus-b5402/desktop/environment.md).
+  Основное окружение — Umbriel + Noctalia, файловый менеджер — Luciole.
+  Точечная сверка: `gui-wm/niri` не установлен, готовой запасной сессии Niri нет. [Рабочее окружение](src/content/docs/systems/asus-b5402/desktop/environment.md).
 - **Memory**: zram `11.5G`, `zstd`, priority `100`; `vm.swappiness=100`.
   Runtime-параметр zswap недоступен, `/sys/module/zswap` отсутствует; это
   согласуется с отключённым `CONFIG_ZSWAP` в savedconfig. [Память и кэши](src/content/docs/systems/asus-b5402/system/boot-and-portage.md#память-и-кэши-сборки).
@@ -76,24 +76,22 @@
   [документе builder](src/content/docs/systems/gentoo-builder-01/index.md) и
   [документе Portage workstation](src/content/docs/systems/asus-b5402/system/boot-and-portage.md#private-binrepo-на-workstation).
 
-## USE policy review — закрыта
+## Проверка USE policy
 
-После пересборки и перезагрузки:
+- Обычный и source-only `@world` (`--update --deep --newuse`): 0 операций;
+  `libclc` 23 пропущен, поскольку `mesa_clc` на `LLVM_SLOT=22` требует `libclc-22*`.
+- Depclean (`--with-bdeps=y`): 0 удалений. `virtual/opencl`,
+  `dev-libs/opencl-icd-loader`, `dev-util/opencl-headers` и `dev-util/bindgen`
+  отсутствуют в VDB. `@preserved-rebuild`: 0 пакетов (подтверждено владельцем).
+- Portage в точечном плане выбрал все семь GPKG с проверкой USE. Их
+  `BUILD_ID`, `BUILD_TIME` и контрольные суммы совпали с записями в VDB.
+- Подтверждены аппаратная графика, H.264 через VA-API, кадры стека `strace`
+  и запрос устройств `fwupdmgr`.
 
-| Проверка | Результат |
-|----------|-----------|
-| Обычный и source-only `@world` (`--update --deep --newuse`) | Оба плана: 0 операций. Сохраняется известное ограничение: `mesa_clc` на `LLVM_SLOT=22` требует `libclc-22*`, поэтому обновление `libclc` до 23 пропущено. |
-| Depclean (`--with-bdeps=y`) | 0 удалений. `virtual/opencl`, `dev-libs/opencl-icd-loader`, `dev-util/opencl-headers` и `dev-util/bindgen` уже отсутствуют в VDB. |
-| `@preserved-rebuild` | 0 пакетов — подтверждено владельцем. |
-| Builder / binhost | Совместимость семи новых GPKG подтверждена: effective USE, выбор Portage и контрольные суммы установленных бинарных пакетов совпали. [Правила builder](src/content/docs/systems/gentoo-builder-01/index.md#репозитории-и-совместимость-пакетов). |
-| Runtime workstation | Подтверждены аппаратная графика, кодирование H.264 через VA-API, кадры стека `strace` и запрос устройств `fwupdmgr`. |
-
-Итоговый временный diff недоступен: полной сверки всех строк с принятым
-candidate не было. Для Kdenlive проверены установка, runtime-пакет и
-графические расширения Flatpak, но не запуск и не экспорт. Предупреждение
-об отсутствии `fwupd-detect-cet` не помешало работе `fwupdmgr` и не
-классифицировано как регрессия. Эти ограничения не требуют новых
-обязательных работ. Depclean не нужен.
+Границы проверки: итоговый временный diff недоступен для полной сверки;
+у Kdenlive проверены установка, runtime и расширения, но не запуск и не экспорт.
+Предупреждение `fwupd-detect-cet` не помешало работе `fwupdmgr` и не
+классифицировано как регрессия.
 
 ## Open items
 
