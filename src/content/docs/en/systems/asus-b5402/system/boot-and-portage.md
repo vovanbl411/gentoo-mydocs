@@ -14,7 +14,7 @@ verified_on: [asus-b5402]
 - Explicit package selections use functional Portage sets and the direct `world` file.
 - `sys-kernel/gentoo-kernel` is built on `gentoo-builder-01` as a GPKG with a version-specific `savedconfig` and two local patches. The laptop installs this package only from the binhost; `installkernel` and Dracut then create a UKI for systemd-boot.
 - `/etc/portage/make.conf` enables automatic retrieval of suitable GPKGs (`FEATURES=getbinpkg`). If no suitable package is available, ordinary `emerge` builds the ebuild locally. The kernel has a separate procedure that requires a binpkg and fails if one is unavailable.
-- AppArmor is active and loads profiles; until the kernel update it is selected through a [UKI parameter](#activation-at-boot).
+- AppArmor is selected by the kernel's [`CONFIG_LSM`](#activation-at-boot) without an `lsm=` parameter, and profiles load.
 - Swap uses zram sized to half of RAM; zswap is disabled in the kernel config. C/C++ uses ccache, and Rust uses sccache.
 
 ## Portage layout by function
@@ -182,9 +182,9 @@ Before changing the exclusions, check package compatibility and account for both
 
 ## AppArmor on the laptop
 
-All four AppArmor packages are installed at `4.1.8`. For this stack, `~amd64`
-is accepted per package; the global `ACCEPT_KEYWORDS="amd64"` and compiler
-policy are unchanged.
+All four AppArmor packages are installed at `4.1.8`, and ABI 4.0 is available.
+`~amd64` is accepted for these packages without a version restriction; the
+global `ACCEPT_KEYWORDS` is `amd64`.
 
 File: `/etc/portage/package.accept_keywords/25-security`.
 
@@ -231,16 +231,17 @@ not carry the exceptions over to other versions.
 
 ### Activation at boot
 
-The system booted via systemd-boot from `/EFI/Linux/gentoo-7.3.8-bdsm.efi`
-on the ESP. The running kernel has `CONFIG_SECURITY_APPARMOR=y`, but
-`CONFIG_LSM="landlock,yama,bpf"` does not select AppArmor. To compensate,
-`kernel_cmdline` in `/etc/dracut.conf.d/90-uki.conf` temporarily sets
-`lsm=landlock,yama,apparmor,bpf`; the effective command line also contains
-`apparmor=1`. The active list is `lockdown,capability,landlock,yama,apparmor,bpf`.
+The running `7.3.8-bdsm` kernel includes AppArmor through
+`CONFIG_SECURITY_APPARMOR=y` and selects it through
+`CONFIG_LSM="landlock,yama,apparmor,bpf"`. The kernel command line has no
+`lsm=` parameter and retains `apparmor=1`, `audit=1`, and
+`audit_backlog_limit=8192`. The active LSM list is
+`lockdown,capability,landlock,yama,apparmor,bpf`.
 
-AppArmor is active and loads profiles. The Codex Desktop profile remains in
-`unconfined` mode, and the `zgrep` exclusion is still in place. See the
-[general AppArmor guide](../../../../security/app-armor/) and the
+`aa-enabled` returns `Yes`, and `apparmor.service` is active and loads profiles.
+The Codex Desktop profile remains in `unconfined` mode, and the `zgrep`
+exclusion is still in place.
+See the [general AppArmor guide](../../../../security/app-armor/) and the
 [kernel update procedure](#kernel-update-build-a-gpkg-on-the-builder).
 
 ## Ordinary Portage update
@@ -319,16 +320,12 @@ doas env ACCEPT_KEYWORDS="amd64 ~amd64" \
 
 `--ignore-default-opts` removes workstation-style binpkg exclusions from the ordinary options; `--usepkg=n` prevents the builder from accidentally reusing an older binary package instead of rebuilding. The second step uses `--nodeps` to create only the virtual binpkg without installing its runtime kernel dependency on the builder. The expected result is that both emerge operations finish successfully and the kernel and virtual GPKGs are available in the binrepo. If patch application fails, check the patch directory version and whether the patch matches the source; if `savedconfig` is missing, check that the version-specific file exists.
 
-On the first kernel update with this change, check the configuration embedded
-in the kernel image from the new GPKG before merging (`scripts/extract-ikconfig`
-on `vmlinuz` with `CONFIG_IKCONFIG=y`). The artifact itself, not just the input
-`savedconfig`, must have `CONFIG_SECURITY_APPARMOR=y` and
-`CONFIG_LSM="landlock,yama,apparmor,bpf"`. If you cannot confirm this, keep
-`lsm=` and check the build. Only after confirming it, remove
-`lsm=landlock,yama,apparmor,bpf` from `kernel_cmdline` in
-`/etc/dracut.conf.d/90-uki.conf` **before the merge** that generates the new
-UKI. Do not regenerate the previous working UKI: it is the fallback with the
-previous command line.
+Before installing, check that both AppArmor settings from `savedconfig` are
+present in the kernel image from the new GPKG (`scripts/extract-ikconfig` on
+`vmlinuz` with `CONFIG_IKCONFIG=y`). If you cannot confirm them, stop and check
+the build. When generating the new UKI, keep `lsm=` out of `kernel_cmdline`
+in `/etc/dracut.conf.d/90-uki.conf` and retain `apparmor=1`, `audit=1`, and
+`audit_backlog_limit=8192`.
 
 On the laptop, install only the built version from the binrepo:
 
@@ -424,7 +421,7 @@ This signature applies to `.ko` files and is checked by the kernel when it loads
 
 After the planned reboot, check `uname -r`, `bootctl status`, and LUKS unlock availability. Expect the new version with the `-bdsm` suffix, the selected UKI, and a normal system startup. If boot fails, select the previous working entry in systemd-boot and inspect the new kernel config/UKI before trying again.
 
-After the first boot with the corrected `CONFIG_LSM`, check AppArmor activation:
+After booting the new kernel, check AppArmor activation:
 
 ```bash
 grep -oE '(^|[[:space:]])lsm=[^[:space:]]+' /proc/cmdline

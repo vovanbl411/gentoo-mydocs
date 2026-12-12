@@ -17,9 +17,10 @@ AppArmor requires `CONFIG_SECURITY_APPARMOR=y`. This option enables the
 required Audit hooks; checking `CONFIG_AUDIT` can help with diagnostics, but
 it is not a separate AppArmor setting.
 
-`CONFIG_SECURITY_APPARMOR=y` makes the LSM available to the kernel.
-`CONFIG_LSM` sets the ordered list of selectable LSMs. After boot, check the
-active list:
+`CONFIG_SECURITY_APPARMOR=y` makes the LSM available to the kernel but does
+not select it at boot by itself. For normal activation, add `apparmor` to
+the ordered `CONFIG_LSM` list, preserving the other required LSMs and their
+order. After boot, check the active list:
 
 ```bash
 cat /sys/kernel/security/lsm

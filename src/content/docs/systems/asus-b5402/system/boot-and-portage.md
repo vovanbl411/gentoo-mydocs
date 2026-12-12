@@ -14,7 +14,7 @@ verified_on: [asus-b5402]
 - Явный выбор пакетов ведётся через функциональные наборы Portage и прямой `world`.
 - `sys-kernel/gentoo-kernel` собирается на `gentoo-builder-01` в GPKG с подготовленным для этой версии `savedconfig` и двумя локальными патчами. На ноутбуке этот пакет ставится только из binhost; затем `installkernel` и Dracut создают UKI для systemd-boot.
 - `/etc/portage/make.conf` включает автоматическое получение подходящих GPKG (`FEATURES=getbinpkg`). Если подходящего пакета нет, обычный `emerge` собирает ebuild локально. Для ядра действует отдельная процедура, которая требует binpkg и завершится ошибкой, если его нет.
-- AppArmor активен и загружает профили; до обновления ядра он выбирается через [параметр UKI](#активация-при-загрузке).
+- AppArmor выбирается через [`CONFIG_LSM` ядра](#активация-при-загрузке), без параметра `lsm=`; профили загружаются.
 - Для swap используется zram объёмом в половину RAM; zswap отключён в kernel config. C/C++ использует ccache, Rust — sccache.
 
 ## Функциональная структура Portage
@@ -184,9 +184,9 @@ portageq envvar FEATURES BINPKG_FORMAT PKGDIR
 
 ## AppArmor на ноутбуке
 
-Все четыре пакета AppArmor установлены в версии `4.1.8`. `~amd64` для этого
-стека разрешён через правила для отдельных пакетов; глобальный
-`ACCEPT_KEYWORDS="amd64"` и политика компилятора не менялись.
+Все четыре пакета AppArmor установлены в версии `4.1.8`; доступен ABI 4.0.
+`~amd64` разрешён для этих пакетов без привязки к версии; глобальный
+`ACCEPT_KEYWORDS` — `amd64`.
 
 Файл: `/etc/portage/package.accept_keywords/25-security`.
 
@@ -233,16 +233,15 @@ sys-libs/libapparmor                 ~amd64
 
 ### Активация при загрузке
 
-Система загружена через systemd-boot с UKI
-`/EFI/Linux/gentoo-7.3.8-bdsm.efi` на ESP. В запущенном ядре
-`CONFIG_SECURITY_APPARMOR=y`, но `CONFIG_LSM="landlock,yama,bpf"` не выбирает
-AppArmor. Поэтому `kernel_cmdline` в `/etc/dracut.conf.d/90-uki.conf`
-временно задаёт `lsm=landlock,yama,apparmor,bpf`; в действующей командной
-строке также есть `apparmor=1`. Активный список содержит
-`lockdown,capability,landlock,yama,apparmor,bpf`.
+Запущенное ядро `7.3.8-bdsm` включает AppArmor через
+`CONFIG_SECURITY_APPARMOR=y` и выбирает его через
+`CONFIG_LSM="landlock,yama,apparmor,bpf"`. В командной строке ядра нет `lsm=`;
+остаются `apparmor=1`, `audit=1` и `audit_backlog_limit=8192`. Активный список
+LSM — `lockdown,capability,landlock,yama,apparmor,bpf`.
 
-AppArmor активен, профили загружаются. Профиль Codex Desktop остаётся в режиме
-`unconfined`, исключение для `zgrep` сохранено.
+`aa-enabled` возвращает `Yes`, `apparmor.service` активен и загружает профили.
+Профиль Codex Desktop остаётся в режиме `unconfined`, исключение для `zgrep`
+сохранено.
 См. [общее руководство по AppArmor](../../../../security/app-armor/) и
 [порядок обновления ядра](#обновление-ядра-сборка-gpkg-на-builder).
 
@@ -321,16 +320,12 @@ doas env ACCEPT_KEYWORDS="amd64 ~amd64" \
 
 `--ignore-default-opts` убирает workstation-style binpkg исключения из обычных параметров; `--usepkg=n` не позволяет builder случайно взять старый бинарный пакет вместо пересборки. Второй шаг использует `--nodeps`, чтобы создать только virtual binpkg без установки его runtime kernel dependency на builder. Ожидаемый результат — оба emerge завершаются успешно и GPKG для ядра и virtual доступны в binrepo. При ошибке patch application проверь версию каталога патчей и соответствие patch исходникам; при ошибке `savedconfig` проверь наличие version-specific файла.
 
-При первом обновлении ядра с этим изменением до merge проверь конфиг,
-встроенный в образ ядра из нового GPKG (`scripts/extract-ikconfig` на
-`vmlinuz` при `CONFIG_IKCONFIG=y`). В артефакте, а не только в исходном
-`savedconfig`, должны быть `CONFIG_SECURITY_APPARMOR=y` и
-`CONFIG_LSM="landlock,yama,apparmor,bpf"`. Если это не подтверждено, оставь
-`lsm=` и вернись к проверке сборки. Только после подтверждения удали
-`lsm=landlock,yama,apparmor,bpf` из `kernel_cmdline` в
-`/etc/dracut.conf.d/90-uki.conf` **до merge**, который создаёт новый UKI.
-Не пересоздавай прежний рабочий UKI: он нужен для отката с прежней
-командной строкой.
+Перед установкой проверь, что обе настройки AppArmor из `savedconfig`
+попали в образ ядра из нового GPKG (`scripts/extract-ikconfig` на `vmlinuz`
+при `CONFIG_IKCONFIG=y`). Если настройки не подтверждены, не устанавливай
+пакет и вернись к проверке сборки. При создании нового UKI оставь
+`kernel_cmdline` в `/etc/dracut.conf.d/90-uki.conf` без `lsm=`, сохранив
+`apparmor=1`, `audit=1` и `audit_backlog_limit=8192`.
 
 На ноутбуке устанавливай именно собранную версию только из binrepo:
 
@@ -426,7 +421,7 @@ CONFIG_MODULE_SIG_ALL=y
 
 После запланированной перезагрузки проверь `uname -r`, `bootctl status` и доступность LUKS-разблокировки. Ожидаются новая версия с суффиксом `-bdsm`, выбранный UKI и обычный запуск системы. Если загрузка не удалась, выбери предыдущую рабочую запись в systemd-boot и вернись к проверке нового kernel config/UKI до следующей попытки.
 
-После первой загрузки с исправленным `CONFIG_LSM` проверь активацию AppArmor:
+После загрузки нового ядра проверь активацию AppArmor:
 
 ```bash
 grep -oE '(^|[[:space:]])lsm=[^[:space:]]+' /proc/cmdline

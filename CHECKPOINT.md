@@ -6,7 +6,7 @@
 |----------|----------|
 | Checkpoint updated | 2026-12-13 |
 | Full-system audit baseline | 2026-09-22 — опорная сверка ядра, boot/UKI, graphics и polkit; полный аудит `/etc/portage` — 2026-09-14 |
-| Recent partial verification | AppArmor и текущая загрузочная запись UKI — 2026-12-13; USE policy после развёртывания, runtime графики, VDB и совместимость семи GPKG — 2026-12-12; метаданные ядра — 2026-12-08 |
+| Recent partial verification | AppArmor и загрузка ядра без `lsm=` — 2026-12-13; USE policy после развёртывания, runtime графики, VDB и совместимость семи GPKG — 2026-12-12; метаданные ядра — 2026-12-08 |
 | USE policy review | CLOSED — 2026-12-12; дополнительных действий по очистке не требуется |
 | Builder/binhost production acceptance | CLOSED / PASS — 2026-10-10; automatic private binpkg consumption and source fallback entry accepted |
 | Ветка | `main` |
@@ -50,19 +50,17 @@
   Dracut, Secure Boot и TPM2/LUKS2. Это не новая проверка boot security.
   Влияние cmdline на PCR 7 остаётся гипотезой; см. [boot/UKI](src/content/docs/systems/asus-b5402/system/boot-and-portage.md)
   и [troubleshooting](src/content/docs/troubleshooting/luks-tpm2-unlock-after-uki-rebuild.md).
-- **AppArmor**: восстановлен на `4.1.8`; проблема совместимости ABI
-  устранена. Текущий UKI `gentoo-7.3.8-bdsm.efi` активирует AppArmor через
-  `lsm=landlock,yama,apparmor,bpf`. Загрузка профилей и базовая проверка
-  работы прошли. Для всех четырёх пакетов действует пакетный `~amd64`.
-- **Временные правила AppArmor**: в `package.mask/25-security` четыре маски
-  `~…-5.0.2` из-за ошибки сборки `libapparmor` с Clang ([Gentoo Bug #984776](https://bugs.gentoo.org/984776)).
-  Снять маски можно после подтверждения сборки исправленного стека с текущим
-  Clang и совместимости пакетов. В `package.use/25-security` три правила
-  `=…-4.1.8 -verify-sig` для `sys-libs/libapparmor`, `sys-apps/apparmor` и
-  `sec-policy/apparmor-profiles`: в их ebuild'ах не задан
-  `VERIFY_SIG_OPENPGP_KEY_PATH`. Удалять каждое исключение при переходе на
-  ebuild, который успешно проверяет upstream-подпись с `verify-sig`.
-  [Точные правила](src/content/docs/systems/asus-b5402/system/boot-and-portage.md#apparmor-на-ноутбуке).
+- **AppArmor**: все четыре пакета на `4.1.8`, ABI 4.0 доступен. Ядро
+  `7.3.8-bdsm` загружено с `CONFIG_LSM="landlock,yama,apparmor,bpf"` без
+  `lsm=`; `aa-enabled` возвращает `Yes`, `apparmor.service` активен.
+- **Временные правила AppArmor**: в `package.mask/25-security` действуют маски
+  `~…-5.0.2` для всех четырёх пакетов из-за ошибки сборки `libapparmor` с Clang
+  ([Gentoo Bug #984776](https://bugs.gentoo.org/984776)). В `package.use/25-security`
+  действуют `=…-4.1.8 -verify-sig` для `sys-libs/libapparmor`, `sys-apps/apparmor`
+  и `sec-policy/apparmor-profiles`: их ebuild’ы не задают
+  `VERIFY_SIG_OPENPGP_KEY_PATH`. Снять маски после проверки сборки и совместимости
+  исправленного стека; убрать исключения после успешной проверки подписи с
+  `verify-sig` на исправленных ebuild’ах. [Точные правила и обслуживание](src/content/docs/systems/asus-b5402/system/boot-and-portage.md#apparmor-на-ноутбуке).
 - **Graphics**: Intel Iris Xe привязан к `i915`; эксперимент с Xe завершён
   откатом, миграция на Xe не принята. [Состояние графики](src/content/docs/systems/asus-b5402/hardware/graphics.md).
 - **Desktop**: наблюдались Wayland и `XDG_CURRENT_DESKTOP=umbriel`.
@@ -116,7 +114,6 @@
 | Waydroid `=1.6.3` | Маска; снятие не подтверждено | При появлении исправленного релиза проверить его и решить вопрос снятия маски |
 | LLVM 23 для остальных потребителей | Глобально LLVM 22, отдельные правила для Firefox и Thunderbird | Когда нужные ebuild'ы объявят `llvm_slot_23`, проверить resolver; [toolchain](src/content/docs/systems/asus-b5402/system/boot-and-portage.md#toolchain) |
 | ccache | Лимит в `make.conf` — 20G | Проверить `ccache -s`; при hit rate заметно ниже ~15% поднять лимит до 30G; [решение](src/content/docs/systems/asus-b5402/system/boot-and-portage.md#память-и-кэши-сборки) |
-| AppArmor: переход на `CONFIG_LSM` | Владелец обновил неверсионный конфиг; пересборка идёт, установка и загрузка нового UKI не подтверждены. | Проверить `CONFIG_LSM="landlock,yama,apparmor,bpf"` в новом образе ядра, убрать `lsm=` перед генерацией UKI и проверить запуск AppArmor без него. После подтверждения удалить этот пункт. [Процедура](src/content/docs/systems/asus-b5402/system/boot-and-portage.md#обновление-ядра-сборка-gpkg-на-builder) |
 | TPM2 / PCR 7 | Влияние cmdline на PCR 7 остаётся гипотезой | При следующей смене cmdline снять `tpm2_pcrread sha256:7` до/после; при сбое unlock использовать [troubleshooting](src/content/docs/troubleshooting/luks-tpm2-unlock-after-uki-rebuild.md) |
 | Bluetooth HID / uinput | Проверка живым BT-устройством не подтверждена | При доступном устройстве проверить работу; старую успешную сборку не считать runtime acceptance |
 | Второй NVMe backup/data | PLAN — NOT APPLIED | Перед применением плана заново проверить устройства, разметку и данные; [план](src/content/docs/systems/asus-b5402/hardware/second-disk.md) |
