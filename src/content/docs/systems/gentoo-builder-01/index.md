@@ -3,7 +3,7 @@ title: Gentoo Builder VM — gentoo-builder-01
 kind: system
 scope: system
 status: current
-last_verified: "2026-10-10"
+last_verified: "2026-12-12"
 verified_on: [gentoo-builder-01]
 ---
 
@@ -142,6 +142,15 @@ portageq envvar PYTHON_SINGLE_TARGET PYTHON_TARGETS
 `package.accept_keywords/`, маски пакетов и разрешённые лицензии.
 Список `@world` ноутбука целиком не копируется: builder имеет собственный
 набор установленных пакетов.
+
+Глобальный `opencl` на builder сохранён. Локальный `-opencl` действует для
+`app-misc/fastfetch`, `media-gfx/imagemagick`, `media-libs/mesa`,
+`media-libs/x264` и `media-video/ffmpeg` и согласует их сборки с ноутбуком.
+Для `dev-debug/strace` согласованы `elfutils -unwind`, для `sys-apps/fwupd` —
+`bash-completion`. Опубликованные GPKG всех семи пакетов совпадают с
+установленными на ноутбуке по идентификатору и времени сборки и контрольным
+суммам; Portage выбирает их с включённой проверкой USE. Эти GPKG собраны для
+`x86-64-v3`, а локальные сборки ноутбука по-прежнему используют `alderlake`.
 
 Для `sys-devel/binutils` и `x11-libs/pango` сохранены отдельные настройки
 сборки через GCC/BFD. Основная сборка использует Clang/LLD, а целевая

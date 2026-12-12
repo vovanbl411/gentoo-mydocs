@@ -3,7 +3,7 @@ title: Загрузка и Portage на ASUS ExpertBook B5402
 kind: system
 scope: system
 status: current
-last_verified: "2026-12-08"
+last_verified: "2026-12-12"
 verified_on: [asus-b5402]
 ---
 
@@ -11,7 +11,7 @@ verified_on: [asus-b5402]
 
 - Gentoo использует профиль `default/linux/amd64/23.0/no-multilib/hardened/systemd`.
 - Для userspace по умолчанию используется Clang/LLD из LLVM slot 22 с GNU runtime ABI. Базовые C/C++ флаги — `-march=alderlake -O2 -flto=thin`. Для ядра используется LLVM 23. Глобальный `ACCEPT_KEYWORDS` — `amd64`.
-- Явный выбор пакетов ведётся через 15 функциональных наборов Portage.
+- Установлено 1457 CPV. В Portage зарегистрировано 15 функциональных наборов, в `package.use/` — 133 локальных правила и 379 назначений флагов.
 - `sys-kernel/gentoo-kernel` собирается на `gentoo-builder-01` в GPKG с подготовленным для этой версии `savedconfig` и двумя локальными патчами. На ноутбуке этот пакет ставится только из binhost; затем `installkernel` и Dracut создают UKI для systemd-boot.
 - `/etc/portage/make.conf` включает автоматическое получение подходящих GPKG (`FEATURES=getbinpkg`). Если подходящего пакета нет, обычный `emerge` собирает ebuild локально. Для ядра действует отдельная процедура, которая требует binpkg и завершится ошибкой, если его нет.
 - Для swap используется zram объёмом в половину RAM; zswap отключён в kernel config. C/C++ использует ccache, Rust — sccache.
@@ -25,16 +25,36 @@ verified_on: [asus-b5402]
 Полный перечень категорий от `00-toolchain` до `90-experiments` есть в
 `/etc/portage/README.md`. У `90-experiments` есть только правила для пакетов.
 
-При обновлении `@world` Portage берёт явный выбор пакетов из наборов,
-зарегистрированных в `/var/lib/portage/world_sets`. Файл
-`/var/lib/portage/world` пуст. Чтобы посмотреть план только для рабочего
-окружения, выполни `emerge --pretend --verbose --update @55-desktop`.
+При обновлении `@world` Portage учитывает явный выбор и из наборов,
+зарегистрированных в `/var/lib/portage/world_sets`, и из прямого файла
+`/var/lib/portage/world`. В прямом файле сейчас только `sys-apps/portage`,
+который также входит в функциональный набор. Чтобы посмотреть план только
+для рабочего окружения, выполни `emerge --pretend --verbose --update @55-desktop`.
 Порядок работы с наборами описан в
 [руководстве Portage](../../../../managed/portage/#пользовательские-package-sets).
 
 Отдельный набор `workstation-local-only` служит списком пакетов для
 локальной сборки и в `world_sets` не входит. При выборе binpkg Portage использует
 `--usepkg-exclude` из `make.conf`.
+
+## USE policy
+
+Глобальная политика задаётся в `/etc/portage/make.conf`: хостовый OpenCL
+отключён (`-opencl`), устаревший `-consolekit` удалён. Глобальные `pgo`,
+`custom-cflags`, флаги безопасности и настройки `USE_EXPAND` сохранены.
+Подробнее о [графике без хостового OpenCL](../../hardware/graphics/).
+
+В `/etc/portage/package.use/` оставляем пакетные настройки, исключения
+и намеренные закрепления, которые должны действовать независимо от глобальной
+политики. Неактивные правила и связанные с ними допуски `~amd64`, а также
+необоснованные повторы глобальных флагов удалены. Отдельных правил для
+`cpptrace` нет; `app-containers/docker-credential-helpers` сохраняет `keyring`.
+
+- В `/etc/portage/package.use/75-development` для `dev-debug/strace` задан
+  `elfutils`: `strace -k /usr/bin/true` выводит кадры стека (`unwind` выключен).
+- В `/etc/portage/package.use/35-hardware` для `sys-apps/fwupd` сохранены
+  `uefi gnutls` и добавлен `bash-completion`. Дополнение для `fwupdmgr`
+  установлено в `/usr/share/bash-completion/completions/fwupdmgr`.
 
 ## Toolchain
 

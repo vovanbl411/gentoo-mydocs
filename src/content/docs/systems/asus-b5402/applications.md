@@ -3,7 +3,7 @@ title: Приложения ASUS ExpertBook B5402
 kind: system
 scope: system
 status: current
-last_verified: "2026-12-08"
+last_verified: "2026-12-12"
 verified_on: [asus-b5402]
 ---
 
@@ -39,6 +39,18 @@ verified_on: [asus-b5402]
   Wayland backend (`wayland`). X11 backend отключён (`-X`).
   Ebuild требует хотя бы один из флагов `X` или `wayland`.
 - Включён PGO (`pgo`); также включён обязательный для него `jumbo-build`.
+  Для профилирования при сборке Firefox запускает `gui-wm/tinywl`, который
+  использует `gui-libs/wlroots:0.19[-X]`. TinyWL нужен здесь для сборки,
+  а не как запасная сессия рабочего стола. Umbriel использует другой слот:
+  `gui-libs/wlroots:0.20[X,libinput,session]`. Исключение из глобального `-X`
+  действует только на этот слот; `libinput` и `session` включены без этого правила.
+
+  Файл: `/etc/portage/package.use/55-desktop` (строка для wlroots).
+
+  ```conf
+  gui-libs/wlroots:0.20 X
+  ```
+
 - `hwaccel` устанавливает настройки Gentoo, принудительно включающие
   аппаратный рендеринг. Фактическое состояние графики проверяется отдельно в
   Firefox через **Справка → Информация для решения проблем** (`about:support`).
@@ -81,8 +93,8 @@ verified_on: [asus-b5402]
 ## Flatpak
 
 Для этих приложений используется системная установка Flatpak. Steam,
-OBS Studio, Spotify и Flatseal получены из Flathub; ChatGPT Desktop установлен
-из локально собранного Flatpak bundle.
+OBS Studio, Kdenlive, Spotify и Flatseal получены из Flathub; ChatGPT Desktop
+установлен из локально собранного Flatpak bundle.
 
 - Steam — `com.valvesoftware.Steam`; интеграция с r2modman описана в
   [отдельном руководстве](../../../settings/r2modman/).
@@ -91,6 +103,11 @@ OBS Studio, Spotify и Flatseal получены из Flathub; ChatGPT Desktop �
 - OBS Studio — `com.obsproject.Studio`. На этой системе используется
   Flatpak-вариант; варианты установки описаны в
   [руководстве OBS Studio](../../../settings/obs-studio/).
+- Kdenlive — `org.kde.kdenlive`, runtime `org.kde.Platform//6.11` с
+  расширениями `org.freedesktop.Platform.GL.default` и
+  `org.freedesktop.Platform.VAAPI.Intel`. Если Kdenlive использует OpenCL,
+  его библиотеки поставляет Flatpak-окружение, независимо от
+  [хостового `-opencl`](../hardware/graphics/#opencl-и-аппаратное-видео).
 - Spotify — `com.spotify.Client`; он установлен одновременно с нативным spotatui.
 - Flatseal — `com.github.tchx84.Flatseal`, графический интерфейс для просмотра
   и настройки разрешений Flatpak-приложений. Общие принципы описаны в

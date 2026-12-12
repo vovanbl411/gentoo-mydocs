@@ -3,7 +3,7 @@ title: Graphics stack on ASUS ExpertBook B5402
 kind: system
 scope: system
 status: current
-last_verified: "2026-10-30"
+last_verified: "2026-12-12"
 verified_on: [asus-b5402]
 ---
 
@@ -13,7 +13,8 @@ The integrated GPU is Intel Alder Lake-P GT2 (Iris Xe Graphics, PCI
 `8086:46a6`). The production driver is `i915`, and the GPU is bound to it.
 Mesa uses the `iris` OpenGL override, while Portage builds graphics packages
 with `VIDEO_CARDS="intel zink"`. No separate Vulkan override variables are
-configured.
+configured. On Wayland, Iris Xe provides hardware OpenGL/EGL and Vulkan,
+while VA-API uses Intel's `iHD` driver. Host OpenCL is disabled.
 
 ## Kernel driver
 
@@ -38,9 +39,24 @@ MESA_LOADER_DRIVER_OVERRIDE="iris"
 ```
 
 This variable selects the Mesa OpenGL driver. For package builds, Portage uses
-`VIDEO_CARDS="intel zink"` from `/etc/portage/make.conf`. The document does
-not pin a current runtime Mesa version or Vulkan renderer; these depend on the
-installed graphics stack and available runtime device.
+`VIDEO_CARDS="intel zink"` from `/etc/portage/make.conf`.
+
+### OpenCL and hardware video
+
+Global `-opencl` disables host OpenCL, including Mesa's Rusticl
+implementation: the native applications in this setup do not need that
+compute feature. OpenGL, EGL, Vulkan, and VA-API do not depend on it.
+Native FFmpeg is built without OpenCL but retains VA-API, QSV (through
+`libvpl`), and Vulkan. Hardware H.264 encoding through `h264_vaapi` was
+verified on synthetic video. [Kdenlive on Flatpak](../../applications/#flatpak)
+uses libraries from its own environment rather than the host OpenCL
+implementation.
+
+`dev-util/mesa_clc` and `llvm-runtimes/libclc` remain in `@50-graphics`:
+building Mesa for Intel graphics needs them even with `-opencl`. The current
+`mesa_clc` was built with `LLVM_SLOT=22` and requires `libclc-22*`, so Portage
+skips the `libclc` upgrade from 22 to 23. This is a build dependency
+constraint, not a sign that OpenCL is enabled.
 
 ## Xe experiment — 2026-09-27
 

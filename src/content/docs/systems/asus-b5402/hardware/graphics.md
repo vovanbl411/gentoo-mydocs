@@ -3,7 +3,7 @@ title: Графический стек ASUS ExpertBook B5402
 kind: system
 scope: system
 status: current
-last_verified: "2026-10-30"
+last_verified: "2026-12-12"
 verified_on: [asus-b5402]
 ---
 
@@ -13,7 +13,8 @@ verified_on: [asus-b5402]
 `8086:46a6`). Production driver — `i915`; GPU привязан к нему. Для Mesa задан
 OpenGL override `iris`, а Portage собирает графические пакеты с
 `VIDEO_CARDS="intel zink"`. Отдельные Vulkan override-переменные в
-конфигурации не заданы.
+конфигурации не заданы. На Wayland аппаратный OpenGL/EGL и Vulkan работают
+на Iris Xe; VA-API использует драйвер Intel `iHD`. Хостовый OpenCL отключён.
 
 ## Kernel driver
 
@@ -38,9 +39,23 @@ MESA_LOADER_DRIVER_OVERRIDE="iris"
 ```
 
 Эта переменная задаёт выбор OpenGL-драйвера Mesa. Для сборки пакетов Portage
-использует `VIDEO_CARDS="intel zink"` из `/etc/portage/make.conf`. Документ
-не фиксирует runtime-версию Mesa и Vulkan renderer: они зависят от
-установленного графического стека и доступного runtime-устройства.
+использует `VIDEO_CARDS="intel zink"` из `/etc/portage/make.conf`.
+
+### OpenCL и аппаратное видео
+
+Хостовый OpenCL, включая реализацию Rusticl в Mesa, отключён через глобальный
+`-opencl`: нативным приложениям в текущей конфигурации не нужна эта
+вычислительная возможность. OpenGL, EGL, Vulkan и VA-API от неё не зависят.
+Нативный FFmpeg собран без OpenCL, но с VA-API, QSV (через `libvpl`) и Vulkan;
+аппаратное кодирование H.264 через `h264_vaapi` проверено на синтетическом видео.
+[Flatpak Kdenlive](../../applications/#flatpak) использует библиотеки своего
+окружения, а не хостовую реализацию OpenCL.
+
+`dev-util/mesa_clc` и `llvm-runtimes/libclc` остаются в `@50-graphics`:
+они нужны сборке Mesa для Intel graphics даже с `-opencl`. Текущий `mesa_clc`
+собран с `LLVM_SLOT=22` и требует `libclc-22*`. Поэтому Portage пропускает
+обновление `libclc` с 22 на 23. Это ограничение сборочных зависимостей,
+а не признак включённого OpenCL.
 
 ## Xe experiment — 2026-09-27
 

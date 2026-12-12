@@ -4,9 +4,10 @@
 
 | Параметр | Значение |
 |----------|----------|
-| Checkpoint updated | 2026-12-08 |
+| Checkpoint updated | 2026-12-12 |
 | Full-system audit baseline | 2026-09-22 — опорная сверка ядра, boot/UKI, graphics и polkit; полный аудит `/etc/portage` — 2026-09-14 |
-| Recent partial verification | Выбор пакетов, локальная Portage policy, установленные пакеты и метаданные ядра — 2026-12-08 |
+| Recent partial verification | USE policy после развёртывания, runtime графики, VDB и совместимость семи GPKG — 2026-12-12; метаданные ядра — 2026-12-08 |
+| USE policy review | CLOSED — 2026-12-12; дополнительных действий по очистке не требуется |
 | Builder/binhost production acceptance | CLOSED / PASS — 2026-10-10; automatic private binpkg consumption and source fallback entry accepted |
 | Ветка | `main` |
 | Система | Gentoo hardened/systemd, запущено ядро `7.3.8-bdsm` |
@@ -18,17 +19,16 @@
 
 ## Current state summary
 
-- **Portage на ноутбуке**. Миграция завершена. В
-  `/var/lib/portage/world_sets` зарегистрировано 15 функциональных наборов.
-  В них сохранены все 267 выбранных атомов, включая SLOT и репозиторий.
-  `/var/lib/portage/world` пуст. `workstation-local-only` хранится отдельно
-  и в `world_sets` не входит. Установлено 1468 пакетов.
-  Предварительный план `@world` показал 0 обновлений и ни одного нового
-  конфликта. Прежний конфликт libclc/Mesa сохраняется.
-  Предварительный план depclean показал 0 удалений.
+- **Portage на ноутбуке**. Установлено 1457 CPV; в `package.use/` — 133
+  правила и 379 назначений. В `/var/lib/portage/world_sets` зарегистрировано
+  15 функциональных наборов; `workstation-local-only` хранится отдельно и в
+  `world_sets` не входит. В прямом `/var/lib/portage/world` есть только
+  `sys-apps/portage`, который также входит в функциональный набор.
+  [Структура Portage и USE policy](src/content/docs/systems/asus-b5402/system/boot-and-portage.md#use-policy).
   Категории от `00-toolchain` до `90-experiments` описаны в локальной
-  шпаргалке `/etc/portage/README.md`. Удалено 49 согласованных CPV, включая
-  тестовые композиторы, Vicinae и Fuzzel. Deno остался зависимостью yt-dlp.
+  шпаргалке `/etc/portage/README.md`. При предыдущей миграции удалено 49
+  согласованных CPV, включая тестовые композиторы, Vicinae и Fuzzel. Deno
+  остался зависимостью yt-dlp.
 - **KeePassXC**. В локальном дереве `patches/` нет патча для KeePassXC.
   База Portage не содержит записи о пользовательском патче для
   установленного пакета. KeePassXC отсутствует в `--usepkg-exclude`
@@ -75,6 +75,25 @@
   переаудировался; детали — в
   [документе builder](src/content/docs/systems/gentoo-builder-01/index.md) и
   [документе Portage workstation](src/content/docs/systems/asus-b5402/system/boot-and-portage.md#private-binrepo-на-workstation).
+
+## USE policy review — закрыта
+
+После пересборки и перезагрузки:
+
+| Проверка | Результат |
+|----------|-----------|
+| Обычный и source-only `@world` (`--update --deep --newuse`) | Оба плана: 0 операций. Сохраняется известное ограничение: `mesa_clc` на `LLVM_SLOT=22` требует `libclc-22*`, поэтому обновление `libclc` до 23 пропущено. |
+| Depclean (`--with-bdeps=y`) | 0 удалений. `virtual/opencl`, `dev-libs/opencl-icd-loader`, `dev-util/opencl-headers` и `dev-util/bindgen` уже отсутствуют в VDB. |
+| `@preserved-rebuild` | 0 пакетов — подтверждено владельцем. |
+| Builder / binhost | Совместимость семи новых GPKG подтверждена: effective USE, выбор Portage и контрольные суммы установленных бинарных пакетов совпали. [Правила builder](src/content/docs/systems/gentoo-builder-01/index.md#репозитории-и-совместимость-пакетов). |
+| Runtime workstation | Подтверждены аппаратная графика, кодирование H.264 через VA-API, кадры стека `strace` и запрос устройств `fwupdmgr`. |
+
+Итоговый временный diff недоступен: полной сверки всех строк с принятым
+candidate не было. Для Kdenlive проверены установка, runtime-пакет и
+графические расширения Flatpak, но не запуск и не экспорт. Предупреждение
+об отсутствии `fwupd-detect-cet` не помешало работе `fwupdmgr` и не
+классифицировано как регрессия. Эти ограничения не требуют новых
+обязательных работ. Depclean не нужен.
 
 ## Open items
 

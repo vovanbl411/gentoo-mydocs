@@ -3,7 +3,7 @@ title: Boot and Portage on ASUS ExpertBook B5402
 kind: system
 scope: system
 status: current
-last_verified: "2026-12-08"
+last_verified: "2026-12-12"
 verified_on: [asus-b5402]
 ---
 
@@ -11,7 +11,7 @@ verified_on: [asus-b5402]
 
 - Gentoo uses `default/linux/amd64/23.0/no-multilib/hardened/systemd`.
 - Userspace defaults to Clang/LLD from LLVM slot 22 with the GNU runtime ABI. The base C/C++ flags are `-march=alderlake -O2 -flto=thin`. The kernel uses LLVM 23. The global `ACCEPT_KEYWORDS` value is `amd64`.
-- Explicit package selections are managed through 15 functional Portage sets.
+- There are 1457 installed CPVs and 15 registered functional Portage sets. `package.use/` has 133 local rules with 379 flag assignments.
 - `sys-kernel/gentoo-kernel` is built on `gentoo-builder-01` as a GPKG with a version-specific `savedconfig` and two local patches. The laptop installs this package only from the binhost; `installkernel` and Dracut then create a UKI for systemd-boot.
 - `/etc/portage/make.conf` enables automatic retrieval of suitable GPKGs (`FEATURES=getbinpkg`). If no suitable package is available, ordinary `emerge` builds the ebuild locally. The kernel has a separate procedure that requires a binpkg and fails if one is unavailable.
 - Swap uses zram sized to half of RAM; zswap is disabled in the kernel config. C/C++ uses ccache, and Rust uses sccache.
@@ -25,15 +25,36 @@ system. For example, `sets/55-desktop` lists desktop packages and
 masks. The full list of categories from `00-toolchain` to `90-experiments`
 is in `/etc/portage/README.md`. `90-experiments` has only package policy.
 
-For a regular `@world` update, Portage takes its explicit package selections
-from the sets registered in `/var/lib/portage/world_sets`.
-`/var/lib/portage/world` is empty. To preview just the desktop update, run
+For a regular `@world` update, Portage takes explicit package selections from
+both the sets registered in `/var/lib/portage/world_sets` and the direct
+`/var/lib/portage/world` file. The direct file contains only `sys-apps/portage`,
+which is also in a functional set. To preview just the desktop update, run
 `emerge --pretend --verbose --update @55-desktop`. For more on using sets, see the
 [Portage guide](../../../../managed/portage/#user-defined-package-sets).
 
 The separate `workstation-local-only` set lists packages for local builds
 and stays outside `world_sets`. Portage uses `--usepkg-exclude` from
 `make.conf` when selecting binpkgs.
+
+## USE policy
+
+`/etc/portage/make.conf` defines the global policy: host OpenCL is disabled
+(`-opencl`), and the obsolete `-consolekit` flag was removed. Global `pgo`,
+`custom-cflags`, security flags, and `USE_EXPAND` settings are unchanged.
+See [graphics without host OpenCL](../../hardware/graphics/).
+
+Keep package settings, exceptions, and deliberate pins that must hold
+independently of global policy in `/etc/portage/package.use/`. Inactive rules
+and their associated `~amd64` exceptions were removed, along with unnecessary
+repeats of global flags. There is no separate policy for `cpptrace`;
+`app-containers/docker-credential-helpers` retains `keyring`.
+
+- `/etc/portage/package.use/75-development` sets `elfutils` for
+  `dev-debug/strace`: `strace -k /usr/bin/true` prints stack frames (`unwind`
+  is disabled).
+- `/etc/portage/package.use/35-hardware` keeps `uefi gnutls` for
+  `sys-apps/fwupd` and adds `bash-completion`. The `fwupdmgr` completion is
+  installed at `/usr/share/bash-completion/completions/fwupdmgr`.
 
 ## Toolchain
 
