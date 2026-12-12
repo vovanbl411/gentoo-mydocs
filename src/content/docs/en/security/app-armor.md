@@ -86,8 +86,11 @@ Check the status and number of loaded profiles with:
 doas aa-status
 ```
 
-The command reports whether AppArmor is enabled and how many profiles are
-loaded in Enforce and Complain modes.
+`aa-status` shows loaded profiles and, separately, processes with profiles.
+The number of loaded profiles does not tell you how many applications are
+currently confined: a profile may not be in use by any process or may run in
+`unconfined` mode. To verify an application's confinement, exercise the relevant
+scenario and check the profile and mode of the process itself.
 
 ## Enforce and Complain
 

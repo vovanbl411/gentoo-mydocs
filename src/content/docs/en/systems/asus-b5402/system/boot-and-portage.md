@@ -3,7 +3,7 @@ title: Boot and Portage on ASUS ExpertBook B5402
 kind: system
 scope: system
 status: current
-last_verified: "2026-12-12"
+last_verified: "2026-12-13"
 verified_on: [asus-b5402]
 ---
 
@@ -14,6 +14,7 @@ verified_on: [asus-b5402]
 - Explicit package selections use functional Portage sets and the direct `world` file.
 - `sys-kernel/gentoo-kernel` is built on `gentoo-builder-01` as a GPKG with a version-specific `savedconfig` and two local patches. The laptop installs this package only from the binhost; `installkernel` and Dracut then create a UKI for systemd-boot.
 - `/etc/portage/make.conf` enables automatic retrieval of suitable GPKGs (`FEATURES=getbinpkg`). If no suitable package is available, ordinary `emerge` builds the ebuild locally. The kernel has a separate procedure that requires a binpkg and fails if one is unavailable.
+- AppArmor is active and loads profiles; until the kernel update it is selected through a [UKI parameter](#activation-at-boot).
 - Swap uses zram sized to half of RAM; zswap is disabled in the kernel config. C/C++ uses ccache, and Rust uses sccache.
 
 ## Portage layout by function
@@ -179,6 +180,69 @@ The packages are grouped by role:
 
 Before changing the exclusions, check package compatibility and account for both settings: `--buildpkg-exclude` on the builder and `--usepkg-exclude` on the laptop.
 
+## AppArmor on the laptop
+
+All four AppArmor packages are installed at `4.1.8`. For this stack, `~amd64`
+is accepted per package; the global `ACCEPT_KEYWORDS="amd64"` and compiler
+policy are unchanged.
+
+File: `/etc/portage/package.accept_keywords/25-security`.
+
+```text
+sec-policy/apparmor-profiles         ~amd64
+sys-apps/apparmor                    ~amd64
+sys-apps/apparmor-utils              ~amd64
+sys-libs/libapparmor                 ~amd64
+```
+
+Clang fails to build `libapparmor` in `5.0.2` because `kernel.c` uses a
+variable-length array inside a structure ([Gentoo Bug 984776](https://bugs.gentoo.org/984776)).
+The `~` masks cover `5.0.2` and its revisions for all four packages. Remove
+them only after confirming that the fixed stack builds with the current
+Clang configuration and that the packages are compatible with one another.
+These masks do not block later versions.
+
+File: `/etc/portage/package.mask/25-security`.
+
+```text
+~sys-libs/libapparmor-5.0.2
+~sys-apps/apparmor-5.0.2
+~sys-apps/apparmor-utils-5.0.2
+~sec-policy/apparmor-profiles-5.0.2
+```
+
+Three `4.1.8` ebuilds inherit `verify-sig` but omit
+`VERIFY_SIG_OPENPGP_KEY_PATH`. `sys-apps/apparmor-utils` sets the correct key
+path and needs no exception. For the three affected versions, `-verify-sig`
+disables verification of the detached upstream source signature but does not
+disable `Manifest` digest verification.
+
+File: `/etc/portage/package.use/25-security`.
+
+```text
+=sec-policy/apparmor-profiles-4.1.8    -verify-sig
+=sys-apps/apparmor-4.1.8               -verify-sig
+=sys-libs/libapparmor-4.1.8            -verify-sig
+```
+
+Remove each exception after switching to a fixed ebuild or a newer version
+whose upstream signature verification passes with `verify-sig` enabled. Do
+not carry the exceptions over to other versions.
+
+### Activation at boot
+
+The system booted via systemd-boot from `/EFI/Linux/gentoo-7.3.8-bdsm.efi`
+on the ESP. The running kernel has `CONFIG_SECURITY_APPARMOR=y`, but
+`CONFIG_LSM="landlock,yama,bpf"` does not select AppArmor. To compensate,
+`kernel_cmdline` in `/etc/dracut.conf.d/90-uki.conf` temporarily sets
+`lsm=landlock,yama,apparmor,bpf`; the effective command line also contains
+`apparmor=1`. The active list is `lockdown,capability,landlock,yama,apparmor,bpf`.
+
+AppArmor is active and loads profiles. The Codex Desktop profile remains in
+`unconfined` mode, and the `zgrep` exclusion is still in place. See the
+[general AppArmor guide](../../../../security/app-armor/) and the
+[kernel update procedure](#kernel-update-build-a-gpkg-on-the-builder).
+
 ## Ordinary Portage update
 
 The routine workflow updates the builder first and the laptop second. The builder creates GPKGs during package merges through `FEATURES=buildpkg`; its userspace target and package policy are intended for compatible binaries. Do not proceed with the ordinary laptop update if the builder update failed.
@@ -223,6 +287,16 @@ Prepare these on the builder for the selected version:
 - both patches in `/etc/portage/patches/sys-kernel/gentoo-kernel-<version>/`: `10-asus-wmi-user-status-led.patch` and `20-asus-b5402-headset-mic.patch`;
 - the same ebuild version that the laptop will install.
 
+Use the laptop's working configuration at
+`/etc/portage/savedconfig/sys-kernel/gentoo-kernel` as the source for the
+next version-specific `savedconfig`. Keep these settings when preparing the
+file for the selected version on the builder:
+
+```makefile
+CONFIG_SECURITY_APPARMOR=y
+CONFIG_LSM="landlock,yama,apparmor,bpf"
+```
+
 Keep the patch files on the builder, where the GPKG is built. Before
 installing the new version on the laptop, keep a working UKI so you can
 boot the previous kernel if something goes wrong.
@@ -244,6 +318,17 @@ doas env ACCEPT_KEYWORDS="amd64 ~amd64" \
 ```
 
 `--ignore-default-opts` removes workstation-style binpkg exclusions from the ordinary options; `--usepkg=n` prevents the builder from accidentally reusing an older binary package instead of rebuilding. The second step uses `--nodeps` to create only the virtual binpkg without installing its runtime kernel dependency on the builder. The expected result is that both emerge operations finish successfully and the kernel and virtual GPKGs are available in the binrepo. If patch application fails, check the patch directory version and whether the patch matches the source; if `savedconfig` is missing, check that the version-specific file exists.
+
+On the first kernel update with this change, check the configuration embedded
+in the kernel image from the new GPKG before merging (`scripts/extract-ikconfig`
+on `vmlinuz` with `CONFIG_IKCONFIG=y`). The artifact itself, not just the input
+`savedconfig`, must have `CONFIG_SECURITY_APPARMOR=y` and
+`CONFIG_LSM="landlock,yama,apparmor,bpf"`. If you cannot confirm this, keep
+`lsm=` and check the build. Only after confirming it, remove
+`lsm=landlock,yama,apparmor,bpf` from `kernel_cmdline` in
+`/etc/dracut.conf.d/90-uki.conf` **before the merge** that generates the new
+UKI. Do not regenerate the previous working UKI: it is the fallback with the
+previous command line.
 
 On the laptop, install only the built version from the binrepo:
 
@@ -338,6 +423,21 @@ CONFIG_MODULE_SIG_ALL=y
 This signature applies to `.ko` files and is checked by the kernel when it loads a module. Dracut/sbctl separately sign the UKI as an EFI PE image verified by Secure Boot firmware. Module signing does not replace UKI signing, and UKI signing does not sign individual external modules. Kernel runtime can additionally enable enforcement with `module.sig_enforce=1`; the UKI signature does not do that.
 
 After the planned reboot, check `uname -r`, `bootctl status`, and LUKS unlock availability. Expect the new version with the `-bdsm` suffix, the selected UKI, and a normal system startup. If boot fails, select the previous working entry in systemd-boot and inspect the new kernel config/UKI before trying again.
+
+After the first boot with the corrected `CONFIG_LSM`, check AppArmor activation:
+
+```bash
+grep -oE '(^|[[:space:]])lsm=[^[:space:]]+' /proc/cmdline
+cat /sys/kernel/security/lsm
+aa-enabled
+systemctl status --no-pager apparmor.service
+```
+
+The first command should print nothing. The LSM list should include `apparmor`,
+`aa-enabled` should return `Yes`, and `apparmor.service` should load profiles
+and report `active (exited)`. This checks startup, not individual application
+confinement. If AppArmor is inactive or profiles did not load, boot the previous
+working UKI.
 
 ## Memory and build caches
 
