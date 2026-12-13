@@ -74,6 +74,7 @@ live-базы с Android через Syncthing и KeePassDX.
 ### Управление пакетами
 
 - [Portage](src/content/docs/managed/portage.md) — управление пакетами и emerge.
+- [Обслуживание и очистка Gentoo Linux](src/content/docs/managed/system-cleanup.md) — ревизия пакетов, освобождение места и проверка системы.
 
 ### Настройки и приложения
 

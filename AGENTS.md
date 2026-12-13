@@ -75,7 +75,7 @@
 │           │                 # wireless-regulatory
 │           ├── security/     # app-armor, auditd, doas-configuration,
 │           │                 # kernel-hardening, usbguard
-│           ├── managed/      # portage.md
+│           ├── managed/      # portage.md, system-cleanup.md
 │           ├── settings/     # firefox, perplexity, flatpak, gtk,
 │           │                 # obs-studio, r2modman
 │           ├── troubleshooting/ # android-usb-mtp, docker-29-iptables-missing,

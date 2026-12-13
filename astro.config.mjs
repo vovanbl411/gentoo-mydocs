@@ -30,6 +30,7 @@ export default defineConfig({
 					],
 				},
 				{ slug: 'managed/portage', label: 'Portage' },
+				{ slug: 'managed/system-cleanup' },
 				{
 					label: 'Рабочий стол',
 					translations: { en: 'Desktop' },
